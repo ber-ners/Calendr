@@ -127,10 +127,23 @@ for bundle in "$BUILD_DIR"/*.bundle; do
     cp -R "$bundle" "$CONTENTS/Resources/"
 done
 
-echo -e "\n💉 Injecting values: ID=$PRODUCT_BUNDLE_IDENTIFIER, Version=$MARKETING_VERSION, Build=$CURRENT_PROJECT_VERSION\n"
+# Include the canonical licensing notices in every distributable bundle.
+for notice in LICENSE THIRD_PARTY_NOTICES.md; do
+    if [[ -f "$notice" ]]; then
+        cp "$notice" "$CONTENTS/Resources/"
+    else
+        echo -e "⚠️  $notice not found — bundle is missing required notices.\n" >&2
+    fi
+done
+
+# MARGIN_VERSION_OVERRIDE lets release automation inject the release version
+# instead of the stale Calendr baseline (MARKETING_VERSION) from assemble.env.
+BUNDLE_VERSION="${MARGIN_VERSION_OVERRIDE:-$MARKETING_VERSION}"
+
+echo -e "\n💉 Injecting values: ID=$PRODUCT_BUNDLE_IDENTIFIER, Version=$BUNDLE_VERSION, Build=$CURRENT_PROJECT_VERSION\n"
 
 plutil -replace CFBundleIdentifier -string "$PRODUCT_BUNDLE_IDENTIFIER" "$PLIST"
-plutil -replace CFBundleShortVersionString -string "$MARKETING_VERSION" "$PLIST"
+plutil -replace CFBundleShortVersionString -string "$BUNDLE_VERSION" "$PLIST"
 plutil -replace CFBundleVersion -string "$CURRENT_PROJECT_VERSION" "$PLIST"
 plutil -replace LSMinimumSystemVersion -string "$MACOSX_DEPLOYMENT_TARGET" "$PLIST"
 plutil -replace CFBundleExecutable -string "Calendr" "$PLIST"
@@ -166,13 +179,18 @@ sign_framework() {
     codesign --force --sign "$SIGN_IDENTITY" --options runtime "$framework"
 }
 
-# Ad-hoc signing keeps local assemble builds launchable without Gatekeeper
-# developer verification (Apple Development certs trigger that check).
-SIGN_IDENTITY="-"
+# Local debug/dev builds use ad-hoc signing by default so they stay launchable
+# without Gatekeeper verification. Release automation supplies a Developer ID
+# identity via MARGIN_SIGN_IDENTITY; never overwrite it with ad-hoc.
+SIGN_IDENTITY="${MARGIN_SIGN_IDENTITY:--}"
 ENTITLEMENTS=$(mktemp)
 prepare_entitlements "$ENTITLEMENTS"
 
-echo -e "\n🔏 Signing with ad-hoc identity (sandbox entitlements)\n"
+if [[ "$SIGN_IDENTITY" == "-" ]]; then
+    echo -e "\n🔏 Signing with ad-hoc identity (sandbox entitlements)\n"
+else
+    echo -e "\n🔏 Signing with Developer ID identity '$SIGN_IDENTITY' (sandbox entitlements)\n"
+fi
 
 while IFS= read -r -d '' framework; do
     sign_framework "$framework"

@@ -12,6 +12,7 @@ Margin follows [Semantic Versioning 2.0.0](https://semver.org/) and derives chan
   - `1.0.0` planned for Phase 5 initial public release (`MAJOR.MINOR.PATCH[-PRERELEASE]`).
   - `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION`, and bundle identifier remain on the Calendr baseline until Phase 5 branding and release packaging.
 - **Tag namespace**: Margin release tags use the `margin-vX.Y.Z` prefix (for example `margin-v0.1.0`, `margin-v1.0.0`) to keep release tags clearly scoped to Margin.
+- **Release identity & publication gate**: Public GitHub Releases are published only from Developer ID Application-signed, notarized and Gatekeeper-assessed builds; ad-hoc or dry-run builds produce workflow artifacts only. `utils/package-release.sh` injects the release version into the bundle via `MARGIN_VERSION_OVERRIDE`, verifies the packaged `CFBundleShortVersionString` matches the release, ships the canonical `LICENSE` and `THIRD_PARTY_NOTICES.md`, and writes archives as `Margin-<version>.zip`/`.dmg` into a clean `.build/artifacts/` directory.
 - **Changelog generation convention** (planned for future release automation):
   - `feat` -> **Added**
   - `fix` -> **Fixed**

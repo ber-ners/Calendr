@@ -20,8 +20,11 @@ usage() {
 Usage: utils/ci-lint.sh [options]
 
 Options:
-  --commit-range <range>  Git range whose commits are validated with .githooks/commit-msg
-                          (default: HEAD~5..HEAD; legacy Margin init commits are skipped)
+  --commit-range <range>  Git range whose commits are validated with .githooks/commit-msg.
+                          An empty value selects the automatic range below.
+  --push-before <sha>     Push event's 'before' SHA. All-zero, missing or unavailable
+                          (force-push) values fall back to commits not on any remote ref,
+                          then to full history. No fixed HEAD~5 window.
   --check-env             When Xcode is available, verify ./assemble.sh env causes no diff
   -h, --help              Show this help
 EOF
@@ -33,7 +36,8 @@ REPO_ROOT=$(git rev-parse --show-toplevel 2>/dev/null) || {
 }
 cd "$REPO_ROOT"
 
-COMMIT_RANGE="HEAD~5..HEAD"
+COMMIT_RANGE=""
+PUSH_BEFORE=""
 CHECK_ENV=false
 
 while [[ $# -gt 0 ]]; do
@@ -41,10 +45,16 @@ while [[ $# -gt 0 ]]; do
         --commit-range)
             shift
             COMMIT_RANGE="${1:-}"
-            [[ -n "$COMMIT_RANGE" ]] || { printf 'ci-lint: error: --commit-range requires a value\n' >&2; exit 1; }
             ;;
         --commit-range=*)
             COMMIT_RANGE="${1#*=}"
+            ;;
+        --push-before)
+            shift
+            PUSH_BEFORE="${1:-}"
+            ;;
+        --push-before=*)
+            PUSH_BEFORE="${1#*=}"
             ;;
         --check-env)
             CHECK_ENV=true
@@ -62,38 +72,62 @@ while [[ $# -gt 0 ]]; do
     shift
 done
 
-# 1. Validate every commit in range with the repository commit-msg hook.
+# 1. Resolve and validate commits with the repository commit-msg hook.
+# An explicit range always wins. Otherwise derive from the push before-SHA when
+# it is a real commit. All-zero, missing or force-pushed before SHAs (new branch
+# pushes) fall back to commits not reachable from another ref, and finally to
+# full history. This never fails on short histories and never silently limits
+# a long initial push to five commits.
+ZERO_SHA="0000000000000000000000000000000000000000"
+RANGE_LABEL=""
+COMMITS=""
+if [[ -n "$COMMIT_RANGE" ]]; then
+    if COMMITS=$(git rev-list "$COMMIT_RANGE" 2>/dev/null); then
+        RANGE_LABEL="$COMMIT_RANGE"
+    else
+        error "invalid or empty commit range: $COMMIT_RANGE"
+    fi
+elif [[ -n "$PUSH_BEFORE" && "$PUSH_BEFORE" != "$ZERO_SHA" ]] \
+     && git cat-file -e "$PUSH_BEFORE^{commit}" 2>/dev/null; then
+    COMMITS=$(git rev-list "$PUSH_BEFORE..HEAD" 2>/dev/null || true)
+    RANGE_LABEL="$PUSH_BEFORE..HEAD"
+else
+    COMMITS=$(git rev-list HEAD --not --remotes 2>/dev/null || true)
+    RANGE_LABEL="HEAD (not on any remote)"
+    if [[ -z "$COMMITS" ]]; then
+        COMMITS=$(git rev-list HEAD 2>/dev/null || true)
+        RANGE_LABEL="HEAD (full history)"
+    fi
+fi
+[[ -n "$COMMITS" ]] || error "no commits resolved for validation"
+
 HOOK=".githooks/commit-msg"
 if [[ ! -f "$HOOK" ]]; then
     error "missing commit-msg hook: $HOOK"
 else
     [[ -x "$HOOK" ]] || error "commit-msg hook is not executable: $HOOK"
-    if COMMITS=$(git rev-list "$COMMIT_RANGE" 2>/dev/null); then
-        VALIDATED=0
-        SKIPPED=0
-        while IFS= read -r sha; do
-            [[ -z "$sha" ]] && continue
-            VALIDATED=$((VALIDATED + 1))
-            SUBJECT=$(git show -s --format=%s "$sha")
-            if [[ "$SUBJECT" == 'chore(repo): initialize Margin'* ]]; then
-                info "skipping legacy init commit ${sha:0:8}: $SUBJECT"
-                SKIPPED=$((SKIPPED + 1))
-                continue
-            fi
-            MSG_FILE=$(mktemp)
-            git show -s --format=%B "$sha" > "$MSG_FILE"
-            if HOOK_OUTPUT=$(bash "$HOOK" "$MSG_FILE" 2>&1); then
-                :
-            else
-                error "invalid conventional commit ${sha:0:8}: $SUBJECT"
-                printf '%s\n' "$HOOK_OUTPUT" >&2
-            fi
-            rm -f "$MSG_FILE"
-        done <<< "$COMMITS"
-        info "validated $VALIDATED commit(s) in range '$COMMIT_RANGE' ($SKIPPED legacy skipped)"
-    else
-        error "invalid or empty commit range: $COMMIT_RANGE"
-    fi
+    VALIDATED=0
+    SKIPPED=0
+    while IFS= read -r sha; do
+        [[ -z "$sha" ]] && continue
+        VALIDATED=$((VALIDATED + 1))
+        SUBJECT=$(git show -s --format=%s "$sha")
+        if [[ "$SUBJECT" == 'chore(repo): initialize Margin'* ]]; then
+            info "skipping legacy init commit ${sha:0:8}: $SUBJECT"
+            SKIPPED=$((SKIPPED + 1))
+            continue
+        fi
+        MSG_FILE=$(mktemp)
+        git show -s --format=%B "$sha" > "$MSG_FILE"
+        if HOOK_OUTPUT=$(bash "$HOOK" "$MSG_FILE" 2>&1); then
+            :
+        else
+            error "invalid conventional commit ${sha:0:8}: $SUBJECT"
+            printf '%s\n' "$HOOK_OUTPUT" >&2
+        fi
+        rm -f "$MSG_FILE"
+    done <<< "$COMMITS"
+    info "validated $VALIDATED commit(s) in range '$RANGE_LABEL' ($SKIPPED legacy skipped)"
 fi
 
 # 2. Guard the new Margin modules against private APIs and WebView/Electron stack.

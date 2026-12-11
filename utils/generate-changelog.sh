@@ -54,7 +54,17 @@ HEADER_RE = re.compile(
 )
 BREAKING_RE = re.compile(r"^BREAKING[ -]CHANGE\s*:\s*(?P<desc>\S.*)$",
                          re.IGNORECASE | re.MULTILINE)
-TAG_RE = re.compile(r"^margin-v\d+\.\d+\.\d+")
+# SemVer 2.0.0 validation shared by version and tag inputs.
+NUM = r"(?:0|[1-9][0-9]*)"
+IDENT = r"[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*"
+PLAIN_VERSION_RE = re.compile(
+    r"^" + NUM + r"\." + NUM + r"\." + NUM +
+    r"(?:-" + IDENT + r")?(?:\+" + IDENT + r")?$"
+)
+TAG_RE = re.compile(
+    r"^margin-v" + NUM + r"\." + NUM + r"\." + NUM +
+    r"(?:-" + IDENT + r")?(?:\+" + IDENT + r")?$"
+)
 
 
 def die(message):
@@ -117,6 +127,8 @@ def parse_args(argv):
 
     if not opts["version"].strip():
         die("--version cannot be empty")
+    if opts["version"] != "Unreleased" and not PLAIN_VERSION_RE.match(opts["version"]):
+        die("--version must be X.Y.Z or Unreleased (got '{}')".format(opts["version"]))
     if not re.match(r"^\d{4}-\d{2}-\d{2}$", opts["date"]):
         die("--date must use YYYY-MM-DD")
     if opts["update"] and opts["version"] == "Unreleased":
@@ -177,10 +189,38 @@ def render_section(version, date, grouped):
     return "\n".join(lines).rstrip() + "\n"
 
 
-def latest_tag():
-    tags = [line.strip() for line in git(["tag", "--list", "margin-v*",
-                                          "--sort=-v:refname"]).splitlines() if line.strip()]
-    return tags[0] if tags else None
+def git_capture(args):
+    """Run git without dying; return stripped stdout or None on failure."""
+    try:
+        result = subprocess.run(["git"] + list(args), check=False,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout.decode("utf-8", "replace").strip()
+
+
+def latest_reachable_tag(target_ref="HEAD"):
+    """Nearest margin-v* tag reachable from target_ref (never cross branches)."""
+    tag = git_capture(["describe", "--tags", "--abbrev=0", "--match", "margin-v*", target_ref])
+    if tag and TAG_RE.match(tag):
+        return tag
+    tags = git_capture(["tag", "--list", "margin-v*", "--merged", target_ref,
+                        "--sort=-v:refname"]) or ""
+    for line in tags.splitlines():
+        line = line.strip()
+        if line and TAG_RE.match(line):
+            return line
+    return None
+
+
+def exact_tag_at(ref):
+    """Return a margin-v* tag pointing exactly at ref, if one exists."""
+    tag = git_capture(["describe", "--exact-match", "--tags", "--match", "margin-v*", ref])
+    if tag and TAG_RE.match(tag):
+        return tag
+    return None
 
 
 def update_changelog(section, version):
@@ -215,11 +255,18 @@ def main():
     root = git(["rev-parse", "--show-toplevel"]).strip()
     os.chdir(root)
 
-    tag = latest_tag()
+    if exact_tag_at("HEAD") is not None:
+        # On a tag push HEAD itself carries the release tag. Using that tag as
+        # the base would make tag..HEAD empty, so step to the previous reachable
+        # release tag instead.
+        base_tag = latest_reachable_tag("HEAD^") or latest_reachable_tag("HEAD~2")
+    else:
+        base_tag = latest_reachable_tag()
+
     if opts["range"] is not None:
         commit_range = opts["range"]
-    elif tag is not None and TAG_RE.match(tag):
-        commit_range = "{}..HEAD".format(tag)
+    elif base_tag is not None:
+        commit_range = "{}..HEAD".format(base_tag)
     else:
         commit_range = "HEAD"
 

@@ -35,11 +35,18 @@ HEADER_RE = re.compile(
     r"(?:\([^)]*\))?(?P<bang>!)?:\s*(?P<desc>\S.*)$"
 )
 BREAKING_RE = re.compile(r"^BREAKING[ -]CHANGE\s*:\s*\S", re.IGNORECASE | re.MULTILINE)
+# SemVer 2.0.0: numeric core segments carry no leading zeros and every
+# dot-separated prerelease/build identifier must be non-empty.
+NUM = r"(?:0|[1-9][0-9]*)"
+IDENT = r"[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*"
 VERSION_RE = re.compile(
-    r"^(?P<major>\d+)\.(?P<minor>\d+)\.(?P<patch>\d+)"
-    r"(?:-(?P<pre>[0-9A-Za-z.-]+))?(?:\+(?P<build>[0-9A-Za-z.-]+))?$"
+    r"^(?P<major>" + NUM + r")\.(?P<minor>" + NUM + r")\.(?P<patch>" + NUM + r")"
+    r"(?:-(?P<pre>" + IDENT + r"))?(?:\+(?P<build>" + IDENT + r"))?$"
 )
-TAG_RE = re.compile(r"^margin-v(?P<version>\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?)$")
+TAG_RE = re.compile(
+    r"^margin-v(?P<version>" + NUM + r"\." + NUM + r"\." + NUM +
+    r"(?:-" + IDENT + r")?(?:\+" + IDENT + r")?)$"
+)
 
 
 def die(message):
@@ -117,10 +124,30 @@ def parse_args(argv):
     return opts
 
 
-def latest_tag():
-    tags = [line.strip() for line in git(["tag", "--list", "margin-v*",
-                                          "--sort=-v:refname"]).splitlines() if line.strip()]
-    return tags[0] if tags else None
+def git_capture(args):
+    """Run git without dying; return stripped stdout or None on failure."""
+    try:
+        result = subprocess.run(["git"] + list(args), check=False,
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout.decode("utf-8", "replace").strip()
+
+
+def latest_reachable_tag(target_ref="HEAD"):
+    """Nearest margin-v* tag reachable from target_ref (never cross branches)."""
+    tag = git_capture(["describe", "--tags", "--abbrev=0", "--match", "margin-v*", target_ref])
+    if tag and TAG_RE.match(tag):
+        return tag
+    tags = git_capture(["tag", "--list", "margin-v*", "--merged", target_ref,
+                        "--sort=-v:refname"]) or ""
+    for line in tags.splitlines():
+        line = line.strip()
+        if line and TAG_RE.match(line):
+            return line
+    return None
 
 
 def bump_for(message, bump_any):
@@ -142,7 +169,7 @@ def main():
     opts = parse_args(sys.argv[1:])
     git(["rev-parse", "--git-dir"])
 
-    tag = latest_tag()
+    tag = latest_reachable_tag()
     if opts["base_version"] is not None:
         current = opts["base_version"]
     elif tag is not None and TAG_RE.match(tag):

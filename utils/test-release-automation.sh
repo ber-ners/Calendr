@@ -176,6 +176,19 @@ assert_eq "bump-any makes docs a patch" "patch" "$(semver_field "$REPO" BUMP --b
 assert_eq "bump-any yields 0.0.1" "0.0.1" "$(semver_field "$REPO" NEXT_VERSION --bump-any)"
 assert_eq "prerelease is appended" "0.0.1-rc.1" "$(semver_field "$REPO" NEXT_VERSION --bump-any --prerelease rc.1)"
 
+OUTPUT=$(cd "$REPO" && bash "$SCRIPTS/semver-next.sh" --base-version 01.0.0 2>&1)
+RC=$?
+assert_exit_nonzero "leading-zero base version is rejected" "$RC" "$OUTPUT"
+assert_contains "leading-zero version is reported" "$OUTPUT" "invalid --base-version"
+
+OUTPUT=$(cd "$REPO" && bash "$SCRIPTS/semver-next.sh" --base-version 1.0.0- 2>&1)
+RC=$?
+assert_exit_nonzero "empty prerelease is rejected" "$RC" "$OUTPUT"
+
+OUTPUT=$(cd "$REPO" && bash "$SCRIPTS/semver-next.sh" --base-version 1.0.0-a..b 2>&1)
+RC=$?
+assert_exit_nonzero "empty prerelease identifier is rejected" "$RC" "$OUTPUT"
+
 JSON_OUT=$(cd "$REPO" && bash "$SCRIPTS/semver-next.sh" --format json 2>/dev/null)
 assert_contains "json includes next_version" "$JSON_OUT" '"next_version"'
 assert_contains "json includes commit_count" "$JSON_OUT" '"commit_count"'
@@ -241,6 +254,36 @@ RC=$?
 assert_exit_nonzero "broken shell script is rejected" "$RC" "$OUTPUT"
 assert_contains "syntax error is reported" "$OUTPUT" "bash syntax error"
 
+# Short history and push range fallbacks must never fail or truncate.
+REPO=$(new_repo)
+bump_readme "$REPO"
+commit_msg "$REPO" 'feat(edge-dock): validate a one-commit history'
+OUTPUT=$(cd "$REPO" && bash "$SCRIPTS/ci-lint.sh" --commit-range HEAD~1..HEAD 2>&1)
+RC=$?
+assert_exit_zero "one-commit explicit range passes" "$RC" "$OUTPUT"
+assert_contains "one-commit range validated" "$OUTPUT" "validated 1 commit"
+
+OUTPUT=$(cd "$REPO" && bash "$SCRIPTS/ci-lint.sh" --push-before 0000000000000000000000000000000000000000 2>&1)
+RC=$?
+assert_exit_zero "all-zero before SHA falls back cleanly" "$RC" "$OUTPUT"
+assert_contains "all-zero fallback validates all commits" "$OUTPUT" "validated 2 commit"
+
+OUTPUT=$(cd "$REPO" && bash "$SCRIPTS/ci-lint.sh" 2>&1)
+RC=$?
+assert_exit_zero "short history auto range passes" "$RC" "$OUTPUT"
+assert_contains "auto range validates full history" "$OUTPUT" "validated 2 commit"
+
+BEFORE=$(git -C "$REPO" rev-parse HEAD~1)
+OUTPUT=$(cd "$REPO" && bash "$SCRIPTS/ci-lint.sh" --push-before "$BEFORE" 2>&1)
+RC=$?
+assert_exit_zero "real before SHA range passes" "$RC" "$OUTPUT"
+assert_contains "real before SHA range is used" "$OUTPUT" "$BEFORE..HEAD"
+
+OUTPUT=$(cd "$REPO" && bash "$SCRIPTS/ci-lint.sh" --push-before deadbeefdeadbeefdeadbeefdeadbeefdeadbeef 2>&1)
+RC=$?
+assert_exit_zero "unavailable before SHA falls back cleanly" "$RC" "$OUTPUT"
+assert_contains "force-push fallback validates commits" "$OUTPUT" "validated 2 commit"
+
 # ---------------------------------------------------------------------------
 section "generate-changelog.sh"
 
@@ -297,6 +340,22 @@ else
     bad "update-changelog is idempotent (file changed on second run)"
 fi
 
+# Tagged HEAD (a tag push) must use the previous reachable tag as the base.
+REPO=$(new_repo)
+bump_readme "$REPO"
+commit_msg "$REPO" 'feat(edge-dock): add shoulder geometry'
+git -C "$REPO" tag margin-v0.1.0
+bump_readme "$REPO"
+commit_msg "$REPO" 'fix(window): correct panel fade'
+bump_readme "$REPO"
+commit_msg "$REPO" 'perf(geometry): cache concave mask'
+git -C "$REPO" tag margin-v0.2.0
+NOTES=$(cd "$REPO" && bash "$SCRIPTS/generate-changelog.sh" --version 0.2.0 --date 2026-12-12 --stdout 2>/dev/null)
+assert_contains "tagged HEAD has version heading" "$NOTES" '## [0.2.0] - 2026-12-12'
+assert_contains "tagged HEAD includes fix between tags" "$NOTES" 'correct panel fade'
+assert_contains "tagged HEAD includes perf between tags" "$NOTES" 'cache concave mask'
+assert_not_contains "tagged HEAD excludes previous release commit" "$NOTES" 'add shoulder geometry'
+
 # ---------------------------------------------------------------------------
 section "package-release.sh (end-to-end with --skip-build)"
 
@@ -306,49 +365,80 @@ else
     cp assemble.env "$TMP_ROOT/assemble.env"
     [[ -f resources/AppIcon.icns ]] && cp resources/AppIcon.icns "$TMP_ROOT/AppIcon.icns"
 
-    APP_FOUND=false
-    for candidate in .build/Calendr.app .build/Margin.app; do
-        [[ -d "$candidate" ]] && APP_FOUND=true
-    done
-    if [[ "$APP_FOUND" != true ]]; then
-        if ./assemble.sh debug > "$TMP_ROOT/assemble.log" 2>&1; then
-            APP_FOUND=true
-            ok "assemble.sh debug produced an app bundle"
-        else
-            bad "assemble.sh debug produced an app bundle"
-            tail -n 20 "$TMP_ROOT/assemble.log" >&2
-        fi
+    # Build fresh with an explicit override so the packaged plist version is
+    # deterministic and independent of any stale app left in .build/.
+    if MARGIN_VERSION_OVERRIDE=0.1.0 ./assemble.sh debug > "$TMP_ROOT/assemble.log" 2>&1; then
+        ok "assemble.sh debug produced a versioned app bundle"
     else
-        ok "reusing existing assembled app bundle"
+        bad "assemble.sh debug produced a versioned app bundle"
+        tail -n 20 "$TMP_ROOT/assemble.log" >&2
     fi
 
-    if [[ "$APP_FOUND" == true ]]; then
-        OUT_DIR="$TMP_ROOT/release"
-        OUTPUT=$(bash "$SCRIPTS/package-release.sh" --skip-build --version 0.0.0-test --output-dir "$OUT_DIR" 2>&1)
+    APP_PATH=""
+    for candidate in .build/Calendr.app .build/Margin.app; do
+        if [[ -d "$candidate" ]]; then APP_PATH="$candidate"; break; fi
+    done
+
+    if [[ -n "$APP_PATH" ]]; then
+        PLIST="$APP_PATH/Contents/Info.plist"
+        PLIST_VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST" 2>/dev/null || true)
+        assert_eq "assembled app version matches override" "0.1.0" "$PLIST_VERSION"
+        if [[ -f "$APP_PATH/Contents/Resources/LICENSE" ]]; then
+            ok "LICENSE inside app Resources"
+        else
+            bad "LICENSE inside app Resources"
+        fi
+        if [[ -f "$APP_PATH/Contents/Resources/THIRD_PARTY_NOTICES.md" ]]; then
+            ok "THIRD_PARTY_NOTICES.md inside app Resources"
+        else
+            bad "THIRD_PARTY_NOTICES.md inside app Resources"
+        fi
+
+        # .build/artifacts is also SwiftPM's binary-artifact store, so never
+        # wipe the directory -- remove only this suite's own outputs.
+        OUT_DIR=".build/artifacts"
+        mkdir -p "$OUT_DIR"
+        rm -f "$OUT_DIR"/Margin-*.zip "$OUT_DIR"/Margin-*.zip.sha256 \
+              "$OUT_DIR"/Margin-*.dmg "$OUT_DIR"/Margin-*.dmg.sha256 \
+              "$OUT_DIR"/LICENSE "$OUT_DIR"/THIRD_PARTY_NOTICES.md
+        OUTPUT=$(bash "$SCRIPTS/package-release.sh" --skip-build --version 0.1.0 --output-dir "$OUT_DIR" 2>&1)
         RC=$?
         assert_exit_zero "package-release --skip-build succeeds" "$RC" "$OUTPUT"
-        ZIP=$(find "$OUT_DIR" -maxdepth 1 -type f -name '*.zip' -print 2>/dev/null | head -n 1)
-        DMG=$(find "$OUT_DIR" -maxdepth 1 -type f -name '*.dmg' -print 2>/dev/null | head -n 1)
-        if [[ -n "$ZIP" && -s "$ZIP" ]]; then ok "zip artifact created"; else bad "zip artifact created"; fi
-        if [[ -n "$DMG" && -s "$DMG" ]]; then ok "dmg artifact created"; else bad "dmg artifact created"; fi
-        if [[ -n "$ZIP" && -s "$ZIP.sha256" ]]; then
-            if (cd "$OUT_DIR" && shasum -a 256 -c "$(basename "$ZIP").sha256" >/dev/null 2>&1); then
-                ok "zip checksum verifies"
-            else
-                bad "zip checksum verifies"
-            fi
+        assert_contains "packaged plist version is verified" "$OUTPUT" "packaged bundle version verified: 0.1.0"
+
+        ZIP="$OUT_DIR/Margin-0.1.0.zip"
+        DMG="$OUT_DIR/Margin-0.1.0.dmg"
+        if [[ -s "$ZIP" ]]; then ok "Margin-0.1.0.zip created"; else bad "Margin-0.1.0.zip created"; fi
+        if [[ -s "$DMG" ]]; then ok "Margin-0.1.0.dmg created"; else bad "Margin-0.1.0.dmg created"; fi
+        if [[ -s "$ZIP.sha256" ]] && (cd "$OUT_DIR" && shasum -a 256 -c Margin-0.1.0.zip.sha256 >/dev/null 2>&1); then
+            ok "zip checksum verifies"
         else
-            bad "zip checksum file created"
+            bad "zip checksum verifies"
         fi
-        if [[ -n "$DMG" && -s "$DMG.sha256" ]]; then
-            if (cd "$OUT_DIR" && shasum -a 256 -c "$(basename "$DMG").sha256" >/dev/null 2>&1); then
-                ok "dmg checksum verifies"
-            else
-                bad "dmg checksum verifies"
-            fi
+        if [[ -s "$DMG.sha256" ]] && (cd "$OUT_DIR" && shasum -a 256 -c Margin-0.1.0.dmg.sha256 >/dev/null 2>&1); then
+            ok "dmg checksum verifies"
         else
-            bad "dmg checksum file created"
+            bad "dmg checksum verifies"
         fi
+        if [[ -f "$OUT_DIR/LICENSE" ]]; then ok "LICENSE staged beside archives"; else bad "LICENSE staged beside archives"; fi
+        if [[ -f "$OUT_DIR/THIRD_PARTY_NOTICES.md" ]]; then ok "THIRD_PARTY_NOTICES.md staged beside archives"; else bad "THIRD_PARTY_NOTICES.md staged beside archives"; fi
+        POLLUTION=$(find "$OUT_DIR" -type f \( -name '*.o' -o -name '*.swiftmodule' \) -print 2>/dev/null | head -n 1)
+        if [[ -z "$POLLUTION" ]]; then
+            ok "artifacts dir has no object/module pollution"
+        else
+            bad "artifacts dir has no object/module pollution (found $POLLUTION)"
+        fi
+
+        OUTPUT=$(bash "$SCRIPTS/package-release.sh" --skip-build --version 0.1.0 \
+            --output-dir "$TMP_ROOT/notarized-check" --require-notarized 2>&1)
+        RC=$?
+        assert_exit_nonzero "require-notarized rejects ad-hoc build" "$RC" "$OUTPUT"
+        assert_contains "ad-hoc rejection is explicit" "$OUTPUT" "ad-hoc signature is not eligible"
+
+        # Leave SwiftPM's artifact store as we found it.
+        rm -f "$OUT_DIR"/Margin-0.1.0.zip "$OUT_DIR"/Margin-0.1.0.zip.sha256 \
+              "$OUT_DIR"/Margin-0.1.0.dmg "$OUT_DIR"/Margin-0.1.0.dmg.sha256 \
+              "$OUT_DIR"/LICENSE "$OUT_DIR"/THIRD_PARTY_NOTICES.md
     fi
 
     cp "$TMP_ROOT/assemble.env" assemble.env

@@ -40,7 +40,12 @@ jobs:
 
       - name: Test
         run: |
-          set -o pipefail && swift test --disable-xctest | xcbeautify --renderer github-actions
+          set -o pipefail
+          if command -v xcbeautify >/dev/null 2>&1; then
+            swift test --disable-xctest | xcbeautify --renderer github-actions
+          else
+            swift test --disable-xctest
+          fi
 
   assemble-env:
     if: *not-draft

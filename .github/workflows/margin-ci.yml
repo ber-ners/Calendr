@@ -11,6 +11,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   lint-and-automation:
     name: Engineering lint & release automation
@@ -23,31 +26,45 @@ jobs:
 
       - name: Determine commit range
         id: range
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            RANGE="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+          set -euo pipefail
+          # Every input arrives via env: - never interpolated into shell source.
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            echo "range=$BASE_SHA..$HEAD_SHA" >> "$GITHUB_OUTPUT"
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            echo "range=$BEFORE_SHA..HEAD" >> "$GITHUB_OUTPUT"
           else
-            BEFORE="${{ github.event.before }}"
-            case "$BEFORE" in
-              ""|0000000000000000000000000000000000000000)
-                RANGE="HEAD~5..HEAD"
-                ;;
-              *)
-                RANGE="$BEFORE..HEAD"
-                ;;
-            esac
+            # New branch (all-zero before), missing or force-pushed before, or
+            # manual dispatch: ci-lint.sh derives a safe range from reachable
+            # commits instead of a fixed HEAD~5..HEAD window.
+            echo "range=" >> "$GITHUB_OUTPUT"
+            echo "before=$BEFORE_SHA" >> "$GITHUB_OUTPUT"
           fi
-          echo "range=$RANGE" >> "$GITHUB_OUTPUT"
 
       - name: Lint commits, hooks and Margin modules
-        run: bash utils/ci-lint.sh --commit-range "${{ steps.range.outputs.range }}"
+        env:
+          RANGE: ${{ steps.range.outputs.range }}
+          BEFORE: ${{ steps.range.outputs.before }}
+        run: |
+          set -euo pipefail
+          if [ -n "$RANGE" ]; then
+            bash utils/ci-lint.sh --commit-range "$RANGE"
+          else
+            bash utils/ci-lint.sh --push-before "$BEFORE"
+          fi
 
       - name: Test release automation
         run: bash utils/test-release-automation.sh
 
   build-and-test:
     name: Build, test & assemble (macOS)
-    runs-on: macos-15
+    # Package.swift requires Swift 6.3+; the xcode-27 label provides it.
+    runs-on: xcode-27
     steps:
       - name: Checkout full history
         uses: actions/checkout@v6
