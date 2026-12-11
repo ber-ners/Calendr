@@ -45,7 +45,7 @@ Do **not** implement business features ahead of their phase gate:
 
 ## Git workflow, Conventional Commits & Atomic Commits
 
-- **Preserve upstream history**: Never re-initialize the Git repository, and never modify, squash, amend, or rebase upstream Calendr commits.
+- **Protect Margin repository history**: Never re-initialize the Git repository, and never amend, squash, rebase, or rewrite established commits on `master` without explicit user authorization.
 - **No unauthorized large refactors or destructive Git operations**: Avoid sweeping unrequested rewrites across unrelated Calendr modules. Never run destructive Git commands (`git reset --hard`, `git clean -fdx`, `git push --force`, etc.) without explicit user authorization.
 - **Never push without authorization**: Never push commits or tags to any remote unless explicitly instructed by the user.
 - **Git hooks**: Install repository-managed hooks after cloning via:
@@ -80,8 +80,8 @@ Each commit must represent one independent, logically complete, verifiable chang
 ## Versioning & Changelog
 
 - Margin follows **Semantic Versioning 2.0.0** (`MAJOR.MINOR.PATCH`, optional pre-release suffix).
-- Upstream Calendr already owns `v1.0.0`–`v1.26.2` Git tags (`MARKETING_VERSION=1.26.4`). To prevent any tag collision, Margin releases use the `margin-vX.Y.Z` tag namespace (pre-1.0 development starting at `0.1.0` when MVP is ready; do not create release tags prematurely).
-- Record Margin changes in [`CHANGELOG.md`](CHANGELOG.md) based on Conventional Commits without altering upstream Calendr history.
+- The repository was initialized from the Calendr `1.26.4` baseline snapshot (`MARKETING_VERSION=1.26.4` in `Calendr.xcodeproj` and `assemble.env`) without carrying upstream Calendr Git history or tags. Margin starts its own independent `0.x.y` -> `1.0.0` version line using `margin-vX.Y.Z` release tags (do not create release tags prematurely).
+- Record Margin changes in [`CHANGELOG.md`](CHANGELOG.md) based on Conventional Commits.
 
 ## Git and pull requests
 
