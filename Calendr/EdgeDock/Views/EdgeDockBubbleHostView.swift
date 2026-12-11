@@ -23,7 +23,7 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
     var onEditItem: ((EventModel) -> Void)?
     var onOpenEvent: ((EventModel) -> Void)?
     var onOpenPrivacySettings: ((CalendarEntityType) -> Void)?
-    var onOpenFullEditor: ((Bool) -> Void)?
+    var onOpenFullEditor: ((CalendarEntityType, Date, String) -> Void)?
 
     private(set) var currentKind: EdgeDockModuleKind = .date
     private var latestSnapshot: EdgeDockDashboardSnapshot?
@@ -186,8 +186,8 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
         quickAddView.onQuickCreateEvent = { [weak self] title, date in
             self?.onQuickCreateEvent?(title, date)
         }
-        quickAddView.onOpenFullEditor = { [weak self] isReminder in
-            self?.onOpenFullEditor?(isReminder)
+        quickAddView.onOpenFullEditor = { [weak self] entity, date, title in
+            self?.onOpenFullEditor?(entity, date, title)
         }
     }
 

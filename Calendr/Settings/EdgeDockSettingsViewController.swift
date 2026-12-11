@@ -41,7 +41,7 @@ final class EdgeDockSettingsViewController: NSViewController, SettingsUI {
     init(viewModel: SettingsViewModel) {
         self.viewModel = viewModel
         super.init(nibName: nil, bundle: nil)
-        title = "Edge Dock"
+        title = Strings.Settings.Tab.edgeDock
         setUpBindings()
     }
 
@@ -55,7 +55,7 @@ final class EdgeDockSettingsViewController: NSViewController, SettingsUI {
 
         let stackView = NSStackView(
             views: Sections.create([
-                makeSection(title: "Edge Dock", content: generalContent),
+                makeSection(title: Strings.Settings.Tab.edgeDock, content: generalContent),
                 makeSection(title: "Modules", content: modulesContent),
                 makeSection(title: Strings.Settings.Keyboard.GlobalShortcuts.title, content: shortcutsContent),
             ])

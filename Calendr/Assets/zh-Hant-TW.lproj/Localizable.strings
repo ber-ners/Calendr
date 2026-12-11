@@ -37,7 +37,9 @@
 "settings.tab.appearance" = "外觀";
 "settings.tab.calendars" = "行事曆";
 "settings.tab.keyboard" = "快捷鍵";
+//"settings.tab.edge_dock" = "Edge Dock";
 "settings.tab.about" = "關於";
+//"settings.edge_dock.no_writable_calendar" = "No calendar or reminder list is available for writing.";
 
 "settings.menu_bar" = "選單列";
 "settings.menu_bar.auto_launch" = "登入時啟動";

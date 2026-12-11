@@ -14,20 +14,24 @@ final class RailView: EdgeDockFlippedView {
 
     var modules: [EdgeDockMockModule] {
         didSet {
-            if modules != oldValue {
+            if modules.map(\.kind) != oldValue.map(\.kind) {
                 rebuildCells()
-            } else {
+            } else if modules != oldValue {
                 refreshCellStates()
             }
         }
     }
 
     var hoveredIndex: Int? {
-        didSet { refreshCellStates() }
+        didSet {
+            if hoveredIndex != oldValue { refreshCellStates() }
+        }
     }
 
     var selectedIndex: Int? {
-        didSet { refreshCellStates() }
+        didSet {
+            if selectedIndex != oldValue { refreshCellStates() }
+        }
     }
 
     var isCompact: Bool {
@@ -102,17 +106,10 @@ final class RailView: EdgeDockFlippedView {
         selectedIndex: Int?,
         isCompact: Bool
     ) {
-        let needsRebuild = self.modules != modules
         self.modules = modules
         self.hoveredIndex = hoveredIndex
         self.selectedIndex = selectedIndex
         self.isCompact = isCompact
-
-        if needsRebuild {
-            rebuildCells()
-        } else {
-            refreshCellStates()
-        }
     }
 
     /// Projects a live `EdgeDockDashboardSnapshot` onto the Rail cells.
@@ -126,12 +123,10 @@ final class RailView: EdgeDockFlippedView {
             enabledModules: enabledModules,
             calendar: calendar
         )
-        let clampedHover = hoveredIndex.flatMap { $0 < updated.count ? $0 : nil }
-        let clampedSelection = selectedIndex.flatMap { $0 < updated.count ? $0 : nil }
         configure(
             modules: updated,
-            hoveredIndex: clampedHover,
-            selectedIndex: clampedSelection,
+            hoveredIndex: hoveredIndex.flatMap { updated.indices.contains($0) ? $0 : nil },
+            selectedIndex: selectedIndex.flatMap { updated.indices.contains($0) ? $0 : nil },
             isCompact: isCompact
         )
     }

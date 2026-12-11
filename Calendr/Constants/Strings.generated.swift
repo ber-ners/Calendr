@@ -312,6 +312,10 @@ internal enum Strings {
         internal static let singleNeutral = Strings.tr("Localizable", "settings.calendar.event_dots.single_neutral", fallback: "neutral")
       }
     }
+    internal enum EdgeDock {
+      /// No calendar or reminder list is available for writing.
+      internal static let noWritableCalendar = Strings.tr("Localizable", "settings.edge_dock.no_writable_calendar", fallback: "No calendar or reminder list is available for writing.")
+    }
     internal enum Events {
       /// Show all events in local time zone
       internal static let forceLocalTimeZone = Strings.tr("Localizable", "settings.events.force_local_time_zone", fallback: "Show all events in local time zone")
@@ -439,6 +443,8 @@ internal enum Strings {
       internal static let appearance = Strings.tr("Localizable", "settings.tab.appearance", fallback: "Appearance")
       /// Calendars
       internal static let calendars = Strings.tr("Localizable", "settings.tab.calendars", fallback: "Calendars")
+      /// Edge Dock
+      internal static let edgeDock = Strings.tr("Localizable", "settings.tab.edge_dock", fallback: "Edge Dock")
       /// General
       internal static let general = Strings.tr("Localizable", "settings.tab.general", fallback: "General")
       /// Shortcuts

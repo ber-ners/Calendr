@@ -37,7 +37,9 @@
 "settings.tab.appearance" = "Utseende";
 "settings.tab.calendars" = "Kalendrar";
 "settings.tab.keyboard" = "Genvägar";
+//"settings.tab.edge_dock" = "Edge Dock";
 "settings.tab.about" = "Om";
+//"settings.edge_dock.no_writable_calendar" = "No calendar or reminder list is available for writing.";
 
 "settings.menu_bar" = "Menyrad";
 "settings.menu_bar.auto_launch" = "Öppna vid inloggning";

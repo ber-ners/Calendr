@@ -103,4 +103,21 @@ struct EdgeDockPlacementStoreTests {
         #expect(reopened.placement(for: 303) == .init(side: .right, offset: 0.5, floatingX: nil))
         #expect(reopened.preferredDisplayID == 202)
     }
+
+    @Test func choosingScreenEdgeDocksSavedPlacementsAndPreservesTheirOffsets() {
+        let (store, defaults, suite) = isolatedStore()
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        store.settings = .init(placement: .init(side: .left, offset: 0.8, floatingX: 0.6))
+        store.savePlacement(.init(side: .right, offset: 0.2, floatingX: 0.1), for: 101)
+        store.savePlacement(.init(side: .right, offset: 0.9), for: 202)
+
+        store.dockSavedPlacements(on: .left)
+
+        let reopened = EdgeDockPlacementStore(defaults: defaults)
+        #expect(reopened.placement(for: 101) == .init(side: .left, offset: 0.2))
+        #expect(reopened.placement(for: 202) == .init(side: .left, offset: 0.9))
+        #expect(reopened.placement(for: 303) == .init(side: .left, offset: 0.8))
+        #expect(reopened.preferredDisplayID == 202)
+    }
 }

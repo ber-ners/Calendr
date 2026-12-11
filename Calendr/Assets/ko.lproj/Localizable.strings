@@ -37,7 +37,9 @@
 "settings.tab.appearance" = "모양";
 "settings.tab.calendars" = "캘린더";
 "settings.tab.keyboard" = "단축키";
+//"settings.tab.edge_dock" = "Edge Dock";
 "settings.tab.about" = "정보";
+//"settings.edge_dock.no_writable_calendar" = "No calendar or reminder list is available for writing.";
 
 "settings.menu_bar" = "메뉴 막대";
 "settings.menu_bar.auto_launch" = "로그인 시 실행";

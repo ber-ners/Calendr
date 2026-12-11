@@ -31,7 +31,7 @@ struct HoverIntent {
         return nil
     }
 
-    mutating func reveal() -> [EdgeDockState.Effect] { state.reveal() }
+    mutating func reveal(pinned: Bool = false) -> [EdgeDockState.Effect] { state.reveal(pinned: pinned) }
     mutating func retract() -> [EdgeDockState.Effect] { state.retract() }
     mutating func setAlways(_ always: Bool) -> [EdgeDockState.Effect] { state.setAlways(always) }
     mutating func focusCell(_ index: Int?) { state.focusCell(index) }

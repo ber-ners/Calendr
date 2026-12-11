@@ -37,7 +37,9 @@
 "settings.tab.appearance" = "Appearance";
 "settings.tab.calendars" = "Calendars";
 "settings.tab.keyboard" = "Shortcuts";
+"settings.tab.edge_dock" = "Edge Dock";
 "settings.tab.about" = "About";
+"settings.edge_dock.no_writable_calendar" = "No calendar or reminder list is available for writing.";
 
 "settings.menu_bar" = "Menu Bar";
 "settings.menu_bar.auto_launch" = "Launch at login";

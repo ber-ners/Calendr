@@ -37,7 +37,9 @@
 "settings.tab.appearance" = "Vzhled";
 "settings.tab.calendars" = "Kalendáře";
 "settings.tab.keyboard" = "Zkratky";
+//"settings.tab.edge_dock" = "Edge Dock";
 "settings.tab.about" = "O aplikaci";
+//"settings.edge_dock.no_writable_calendar" = "No calendar or reminder list is available for writing.";
 
 "settings.menu_bar" = "Řádek nabídek";
 "settings.menu_bar.auto_launch" = "Spustit při přihlášení";

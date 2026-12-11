@@ -37,8 +37,8 @@ final class BubblePanel: EdgeDockPanel {
     /// Makes the bubble key and focuses `responder` without activating `NSApp`.
     func activateForTextInput(responder: NSResponder?) {
         allowsKeyFocus = true
-        makeKeyAndOrderFront(nil)
         makeFirstResponder(responder)
+        makeKeyAndOrderFront(nil)
     }
 
     /// Clears first-responder focus inside the bubble without activating or ordering other windows.

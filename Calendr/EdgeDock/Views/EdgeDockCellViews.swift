@@ -105,6 +105,7 @@ final class EdgeDockModuleCellView: EdgeDockFlippedView {
         isCompact: Bool
     ) {
         let kindChanged = self.module.kind != module.kind
+        let moduleChanged = self.module != module
         let densityChanged = self.isCompact != isCompact
         let stateChanged = self.isHovered != isHovered || self.isSelected != isSelected
         self.module = module
@@ -124,7 +125,7 @@ final class EdgeDockModuleCellView: EdgeDockFlippedView {
 
         if kindChanged || densityChanged || indicatorContainer.subviews.isEmpty {
             rebuildIndicator(for: module)
-        } else {
+        } else if moduleChanged {
             updateIndicator(for: module)
         }
 

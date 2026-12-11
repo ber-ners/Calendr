@@ -13,6 +13,7 @@ enum SettingsTab: Int {
     case appearance
     case calendars
     case keyboard
+    case edgeDock
     case about
 }
 
@@ -45,6 +46,7 @@ class SettingsViewController: NSTabViewController, NSWindowDelegate {
             viewController: CalendarListViewController(viewModel: calendarsViewModel, source: .settings)
         )
         let keyboard = NSTabViewItem(viewController: KeyboardViewController())
+        let edgeDock = NSTabViewItem(viewController: EdgeDockSettingsViewController(viewModel: settingsViewModel))
         let about = NSTabViewItem(
             viewController: AboutViewController(
                 autoUpdater: autoUpdater,
@@ -65,10 +67,13 @@ class SettingsViewController: NSTabViewController, NSWindowDelegate {
         keyboard.label = Strings.Settings.Tab.keyboard
         keyboard.image = Icons.Settings.keyboard
 
+        edgeDock.label = Strings.Settings.Tab.edgeDock
+        edgeDock.image = NSImage(systemSymbolName: "dock.rectangle", accessibilityDescription: nil)
+
         about.label = Strings.Settings.Tab.about
         about.image = Icons.Settings.about
 
-        tabViewItems = [general, appearance, calendars, keyboard, about]
+        tabViewItems = [general, appearance, calendars, keyboard, edgeDock, about]
 
         setUpBindings()
 

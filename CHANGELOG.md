@@ -28,6 +28,7 @@ No Margin release tags have been created yet (current stage: Phase 0.5 — Engin
 
 ### Added
 
+- Connect the Edge Dock's Date, Tasks, Events, and Quick Add views to live calendar data, with an Edge Dock settings tab and global shortcuts.
 - Add public EventKit updates and edit mode for existing events and reminders.
 - Add the Phase 3 Edge Dock dashboard ViewModel, task grouping, countdowns, preferences, and shortcut names.
 - Add Phase 2 Edge Dock spring motion, Reduce Motion support, drag placement per display, and Always and Always Except Full-Screen modes.

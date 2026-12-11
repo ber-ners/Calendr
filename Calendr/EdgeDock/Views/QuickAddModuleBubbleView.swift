@@ -16,7 +16,7 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
     var onEscape: (() -> Void)?
     var onQuickCreateReminder: ((String, Date) -> Void)?
     var onQuickCreateEvent: ((String, Date) -> Void)?
-    var onOpenFullEditor: ((Bool) -> Void)?
+    var onOpenFullEditor: ((CalendarEntityType, Date, String) -> Void)?
 
     private var referenceDate: Date = Date()
     private var calendar: Calendar = .current
@@ -199,6 +199,7 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
     }
 
     @objc private func handleOpenFullEditor() {
-        onOpenFullEditor?(isReminderSelected)
+        let title = inputField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+        onOpenFullEditor?(isReminderSelected ? .reminder : .event, targetDate(), title)
     }
 }

@@ -1,9 +1,19 @@
 import AppKit
 import QuartzCore
+import RxSwift
 
-/// Runs the mock dock alongside Calendr’s menu bar UI.
+/// Runs the live dock alongside Calendr’s menu bar UI.
 final class EdgeDockController: NSObject {
-    let viewModel: EdgeDockViewModel
+    private let viewModel: EdgeDockViewModel
+    private let settingsViewModel: SettingsViewModel
+    private let calendarService: CalendarServiceProviding
+    private let dateProvider: DateProviding
+    private let disposeBag = DisposeBag()
+    private var dashboardDisposeBag = DisposeBag()
+
+    var onOpenCalendar: ((Date) -> Void)?
+    var onEditItem: ((EventModel) -> Void)?
+    var onOpenFullEditor: ((CalendarEntityType, Date, String) -> Void)?
 
     private struct Drag {
         let grabFraction: CGPoint
@@ -18,11 +28,12 @@ final class EdgeDockController: NSObject {
         let revealProgress: CGFloat
     }
 
-    private let modules = EdgeDockMockModule.phase1MockModules
+    private var modules: [EdgeDockModuleKind] = []
+    private var dashboard: EdgeDockDashboardSnapshot?
     private let peekPanel = PeekPanel()
-    private let railPanel = RailPanel()
+    private let railPanel = RailPanel(railView: RailView(modules: []))
     private let bubblePanel = BubblePanel(allowsKeyFocus: false)
-    private let bubbleView = MockBubbleView()
+    private let bubbleView = EdgeDockBubbleHostView()
     private let focusManager = FocusManager()
     private let animator = EdgeDockAnimator()
     private let fullScreenMonitor = FullScreenMonitor()
@@ -35,6 +46,7 @@ final class EdgeDockController: NSObject {
     private var placement = EdgeDockPlacementStore.Placement()
     private var metrics = EdgeDockMetrics()
     private var isRunning = false
+    private var isCollapsedByShortcut = false
     private var screens: [NSScreen] = []
     private var activeScreen: NSScreen?
     private var workArea = CGRect.zero
@@ -48,13 +60,21 @@ final class EdgeDockController: NSObject {
     private var lastPointerPoint: CGPoint?
     private var drag: Drag?
 
-    init(viewModel: EdgeDockViewModel, placementStore: EdgeDockPlacementStore = .init()) {
+    init(
+        viewModel: EdgeDockViewModel,
+        settingsViewModel: SettingsViewModel,
+        calendarService: CalendarServiceProviding,
+        dateProvider: DateProviding,
+        placementStore: EdgeDockPlacementStore
+    ) {
         self.viewModel = viewModel
+        self.settingsViewModel = settingsViewModel
+        self.calendarService = calendarService
+        self.dateProvider = dateProvider
         self.placementStore = placementStore
         settings = placementStore.settings
         super.init()
 
-        railPanel.railView.modules = modules
         railPanel.contentContainerView.wantsLayer = true
         bubblePanel.becomesKeyOnlyIfNeeded = true
 
@@ -66,6 +86,7 @@ final class EdgeDockController: NSObject {
         bubbleWidth = bubbleView.widthAnchor.constraint(equalToConstant: metrics.bubbleWidth)
         NSLayoutConstraint.activate([
             bubbleView.topAnchor.constraint(equalTo: container.topAnchor),
+            bubbleView.bottomAnchor.constraint(equalTo: container.bottomAnchor),
             bubbleInset,
             bubbleWidth
         ])
@@ -87,19 +108,123 @@ final class EdgeDockController: NSObject {
         fullScreenMonitor.screen = { [weak self] in self?.activeScreen }
         fullScreenMonitor.onSample = { [weak self] isFullScreen in self?.fullScreenDidChange(isFullScreen) }
 
-        bubbleView.onFocusRequest = { [weak self] responder in
-            guard let self, self.bubble != nil else { return }
-            self.focusManager.requestBubbleFocus(panel: self.bubblePanel, responder: responder)
-        }
-        bubbleView.onSubmit = { [weak self] _ in self?.refreshBubble() }
-        bubbleView.onEscape = { [weak self] in self?.dismissBubble() }
-        bubblePanel.onEscapePressed = { [weak self] in self?.dismissBubble() }
+        wireBubbleIntents()
+        bindSettings()
     }
 
-    func start() {
+    private func wireBubbleIntents() {
+        bubbleView.onFocusRequest = { [weak self] responder in self?.focusBubbleInput(responder) }
+        bubbleView.onEscape = { [weak self] in self?.dismissBubble() }
+        bubblePanel.onEscapePressed = { [weak self] in self?.dismissBubble() }
+        bubbleView.onSelectDate = { [weak self] in self?.viewModel.selectDate($0) }
+        bubbleView.onOpenCalendarApp = { [weak self] in
+            guard let self, let date = dashboard?.date.selectedDate else { return }
+            onOpenCalendar?(date)
+        }
+        bubbleView.onToggleReminder = { [weak self] id, complete in
+            guard let self else { return }
+            perform(viewModel.toggleReminderCompletion(id: id, complete: complete))
+        }
+        bubbleView.onRescheduleReminder = { [weak self] id, date, isAllDay in
+            guard let self else { return }
+            perform(viewModel.rescheduleReminder(id: id, to: date, isAllDay: isAllDay))
+        }
+        bubbleView.onQuickCreateReminder = { [weak self] title, date in
+            guard let self else { return }
+            perform(creationCalendar(for: .reminder).flatMapCompletable { [viewModel] calendar in
+                viewModel.quickCreateReminder(title: title, calendarId: calendar.id, date: date, isAllDay: true, notes: nil)
+            })
+        }
+        bubbleView.onQuickCreateEvent = { [weak self] title, date in
+            guard let self else { return }
+            let start = timedEntryDate(on: date)
+            perform(creationCalendar(for: .event).flatMapCompletable { [viewModel] calendar in
+                viewModel.quickCreateEvent(
+                    title: title, calendarId: calendar.id, start: start, end: start.addingTimeInterval(3600), isAllDay: false
+                )
+            })
+        }
+        bubbleView.onEditItem = { [weak self] item in
+            self?.dismissBubble(restorePreviousApp: false)
+            self?.onEditItem?(item)
+        }
+        bubbleView.onOpenEvent = { [weak self] in self?.viewModel.openEvent($0) }
+        bubbleView.onOpenPrivacySettings = { [weak self] in _ = self?.viewModel.openPrivacySettings(for: $0) }
+        bubbleView.onOpenFullEditor = { [weak self] entity, date, title in
+            guard let self else { return }
+            dismissBubble(restorePreviousApp: false)
+            onOpenFullEditor?(entity, timedEntryDate(on: date), title)
+        }
+    }
+
+    private func focusBubbleInput(_ responder: NSResponder) {
+        guard bubble != nil else { return }
+        focusManager.requestBubbleFocus(panel: bubblePanel, responder: responder)
+    }
+
+    private func creationCalendar(for entity: CalendarEntityType) -> Single<CalendarModel> {
+        if calendarService.hasAccess(to: entity),
+           let calendar = calendarService.defaultCalendar(forNew: entity), calendar.allowsContentModifications {
+            return .just(calendar)
+        }
+        return calendarService.calendars(forNew: entity).map { calendars in
+            guard let calendar = calendars.first else { throw .unexpected(Strings.Settings.EdgeDock.noWritableCalendar) }
+            return calendar
+        }
+    }
+
+    private func perform(_ operation: Completable) {
+        operation
+            .observe(on: MainScheduler.asyncInstance)
+            .subscribe(onError: { [weak self] error in
+                self?.dismissBubble(restorePreviousApp: false)
+                NSAlert(error: error).runModal()
+            })
+            .disposed(by: disposeBag)
+    }
+
+    private func timedEntryDate(on date: Date) -> Date {
+        let now = dateProvider.now
+        let calendar = dateProvider.calendar
+        if calendar.isDate(date, inSameDayAs: now) {
+            let rounded = now.rounded(toNext: .hour, using: dateProvider)
+            // Keep a Quick Add item on the chosen day during its final hour.
+            return calendar.isDate(rounded, inSameDayAs: date) ? rounded : now
+        }
+        return calendar.date(bySettingHour: 8, minute: 0, second: 0, of: date) ?? date
+    }
+
+    private func bindSettings() {
+        Observable.merge(
+            settingsViewModel.edgeDockMode.void(),
+            settingsViewModel.edgeDockSize.void()
+        )
+        .observe(on: MainScheduler.asyncInstance)
+        .subscribe(onNext: { [weak self] in self?.settingsDidChange() })
+        .disposed(by: disposeBag)
+
+        settingsViewModel.edgeDockSide
+            .skip(1)
+            .observe(on: MainScheduler.asyncInstance)
+            .subscribe(onNext: { [weak self] _ in
+                guard let self else { return }
+                placementStore.dockSavedPlacements(on: placementStore.settings.placement.side)
+                applyPlacementSettings(placementChanged: true)
+            })
+            .disposed(by: disposeBag)
+
+        viewModel.isEnabled
+            .observe(on: MainScheduler.asyncInstance)
+            .subscribe(onNext: { [weak self] enabled in
+                if enabled { self?.start() } else { self?.stop() }
+            })
+            .disposed(by: disposeBag)
+    }
+
+    private func start() {
         guard !isRunning else { return }
+        settingsDidChange()
         isRunning = true
-        settings = placementStore.settings
         NotificationCenter.default.addObserver(
             self, selector: #selector(screensDidChange),
             name: NSApplication.didChangeScreenParametersNotification, object: nil
@@ -121,27 +246,71 @@ final class EdgeDockController: NSObject {
             name: NSWorkspace.activeSpaceDidChangeNotification, object: nil
         )
         reduceMotionDidChange()
+        Observable.combineLatest(viewModel.snapshot, settingsViewModel.edgeDockEnabledModules)
+            .observe(on: MainScheduler.instance)
+            .subscribe(onNext: { [weak self] snapshot, modules in
+                self?.applyDashboard(snapshot, enabledModuleIDs: modules)
+            })
+            .disposed(by: dashboardDisposeBag)
         screensDidChange()
     }
 
     func stop() {
         guard isRunning else { return }
         isRunning = false
+        dashboardDisposeBag = DisposeBag()
         NotificationCenter.default.removeObserver(self)
         NSWorkspace.shared.notificationCenter.removeObserver(self)
         pointerTracker.stop()
         fullScreenMonitor.stop()
-        resetDock(restorePreviousApp: false)
+        resetDock(restorePreviousApp: true)
         screens = []
     }
 
-    func setMode(_ mode: EdgeDockMode) {
-        let current = placementStore.settings
-        guard mode != current.mode else { return }
-        placementStore.settings = .init(
-            mode: mode, placement: current.placement, size: current.size, customScale: current.customScale
-        )
-        if isRunning { settingsDidChange() }
+    func toggleDock() {
+        guard isRunning, layout != nil, drag == nil else { return }
+        if intent.snapshot.revealed {
+            isCollapsedByShortcut = true
+            apply(intent.setAlways(false))
+            apply(intent.retract())
+        } else {
+            apply(intent.reveal(pinned: true))
+        }
+    }
+
+    func openQuickAdd() {
+        guard isRunning, layout != nil, drag == nil else { return }
+        apply(intent.reveal())
+        // A hidden Quick Add tile still has a shortcut. Its bubble anchors to the end of the rail.
+        let index = modules.firstIndex(of: .quickAdd) ?? modules.count
+        dismissedCell = nil
+        intent.focusCell(index)
+        showBubble(for: index)
+        if let responder = bubbleView.textInputResponder {
+            focusBubbleInput(responder)
+        }
+    }
+
+    private func applyDashboard(_ snapshot: EdgeDockDashboardSnapshot, enabledModuleIDs: [String]) {
+        let enabled = EdgeDockModuleKind.allCases.filter { $0 != .inbox && enabledModuleIDs.contains($0.rawValue) }
+        let previousModule = intent.snapshot.cell.flatMap { modules[safe: $0] }
+        let quickAddWithoutTile = intent.snapshot.cell == modules.count
+        let modulesChanged = modules != enabled
+        modules = enabled
+        dashboard = snapshot
+        railPanel.railView.apply(snapshot: snapshot, enabledModules: enabled, calendar: dateProvider.calendar)
+
+        if modulesChanged {
+            let index = previousModule.flatMap { enabled.firstIndex(of: $0) }
+                ?? (quickAddWithoutTile ? enabled.firstIndex(of: .quickAdd) ?? enabled.count : nil)
+            intent.focusCell(index)
+            dismissedCell = nil
+            setHoveredCell(nil)
+            if index == nil, bubble != nil { closeBubble(restorePreviousApp: true) }
+            relayoutDock()
+        } else if let index = intent.snapshot.cell {
+            showBubble(for: index)
+        }
     }
 
     @objc private func screensDidChange() {
@@ -167,17 +336,20 @@ final class EdgeDockController: NSObject {
             DispatchQueue.main.async { [weak self] in self?.settingsDidChange() }
             return
         }
-        guard isRunning else { return }
+        applyPlacementSettings(placementChanged: false)
+    }
+
+    private func applyPlacementSettings(placementChanged: Bool) {
         let updated = placementStore.settings
-        guard settings != updated else { return }
-        let needsLayout = settings.placement != updated.placement || settings.scale != updated.scale
+        guard settings != updated || placementChanged else { return }
+        let needsLayout = placementChanged || settings.placement != updated.placement || settings.scale != updated.scale
+        let modeChanged = settings.mode != updated.mode
         settings = updated
-        if needsLayout || drag != nil {
-            screensDidChange()
-        } else {
-            syncMode()
-            pointerTracker.sample()
-        }
+        guard isRunning else { return }
+        if modeChanged { isCollapsedByShortcut = false }
+        if needsLayout { relayoutDock() }
+        syncMode()
+        pointerTracker.sample()
     }
 
     @objc private func activeSpaceDidChange() {
@@ -206,6 +378,7 @@ final class EdgeDockController: NSObject {
         pointerTracker.cancelRailPress()
         intent.reset()
         drag = nil
+        isCollapsedByShortcut = false
         bubble = nil
         layout = nil
         railAppearance = nil
@@ -241,11 +414,32 @@ final class EdgeDockController: NSObject {
         if !intent.snapshot.revealed { showPeek(animated: false) }
     }
 
+    private func relayoutDock() {
+        guard let screen = activeScreen else { return }
+        drag = nil
+        pointerTracker.cancelRailPress()
+        animator.finishUnfurl(railPanel)
+        layoutDock(on: screen, placement: placementStore.placement(for: displayID(screen)))
+        if intent.snapshot.revealed, let layout {
+            animator.show(railPanel, at: globalFrame(layout.rail.frame, on: screen), animated: false)
+            configureRailView()
+        } else {
+            showPeek(animated: false)
+        }
+        if let index = intent.snapshot.cell {
+            animator.invalidateBubbleGeometry(bubblePanel)
+            bubble = nil
+            showBubble(for: index)
+        }
+        refreshHitTesting()
+    }
+
     private func syncMode() {
         guard activeScreen != nil else {
             fullScreenMonitor.stop()
             return
         }
+        guard !isCollapsedByShortcut else { return }
         fullScreenMonitor.setMode(settings.mode)
         switch settings.mode {
         case .autoHide:
@@ -259,7 +453,7 @@ final class EdgeDockController: NSObject {
     }
 
     private func fullScreenDidChange(_ isFullScreen: Bool) {
-        guard drag == nil, let screen = activeScreen else { return }
+        guard !isCollapsedByShortcut, drag == nil, let screen = activeScreen else { return }
         if workArea != screen.edgeDockGeometry.localWorkArea {
             screensDidChange()
             return
@@ -285,6 +479,7 @@ final class EdgeDockController: NSObject {
         workArea = display.localWorkArea
         metrics = metrics(for: workArea)
         let side = placement.side
+        railPanel.railView.isFloating = placement.floatingX != nil
         let placedRail = EdgeDockGeometry.railBounds(
             workArea: workArea, side: side, offset: placement.offset, floatingX: placement.floatingX,
             cellKinds: cellKinds, metrics: metrics
@@ -440,6 +635,10 @@ final class EdgeDockController: NSObject {
         for effect in effects {
             switch effect {
             case .reveal:
+                if isCollapsedByShortcut {
+                    isCollapsedByShortcut = false
+                    syncMode()
+                }
                 pointerTracker.scheduleSample(at: nil)
                 let frame = globalFrame(layout.rail.frame, on: screen)
                 let floatingProgress: CGFloat = placement.floatingX == nil ? 0 : 1
@@ -553,12 +752,12 @@ final class EdgeDockController: NSObject {
     }
 
     private func showBubble(for index: Int) {
-        let module = modules[index]
-        if module != bubbleView.module {
+        let kind = modules[safe: index] ?? .quickAdd
+        if kind != bubbleView.currentKind {
             focusManager.resignBubbleFocus(panel: bubblePanel, restorePreviousApp: true)
-            bubbleView.configure(with: module)
         }
-        railPanel.railView.selectedIndex = index
+        bubbleView.configure(kind: kind, snapshot: dashboard, calendar: dateProvider.calendar)
+        railPanel.railView.selectedIndex = modules.indices.contains(index) ? index : nil
         refreshBubble()
     }
 
@@ -569,7 +768,8 @@ final class EdgeDockController: NSObject {
             ? (layout.rail.frame.maxX + width <= workArea.maxX ? EdgeDockSide.left : .right)
             : (layout.rail.frame.minX - width >= workArea.minX ? EdgeDockSide.right : .left)
         bubbleInset.constant = side == .left ? metrics.bubbleTail : 0
-        let height = min(bubbleView.fittingSize.height, workArea.height - 2 * metrics.screenMargin)
+        bubblePanel.contentView?.layoutSubtreeIfNeeded()
+        let height = bubbleView.preferredContentHeight(maxHeight: workArea.height - 2 * metrics.screenMargin)
         let (frame, tailY) = EdgeDockGeometry.bubbleBounds(
             railBounds: layout.rail, cellIndex: index, height: height, workArea: workArea, side: side, metrics: metrics
         )
@@ -610,11 +810,11 @@ final class EdgeDockController: NSObject {
         refreshHitTesting()
     }
 
-    private func dismissBubble() {
+    private func dismissBubble(restorePreviousApp: Bool = true) {
         dismissedCell = railPanel.railView.hoveredIndex
         intent.focusCell(nil)
-        pointerTracker.scheduleSample(at: nil)
-        closeBubble(restorePreviousApp: true)
+        closeBubble(restorePreviousApp: restorePreviousApp)
+        pointerTracker.scheduleSample(at: ProcessInfo.processInfo.systemUptime)
     }
 
     private func closeBubble(restorePreviousApp: Bool) {

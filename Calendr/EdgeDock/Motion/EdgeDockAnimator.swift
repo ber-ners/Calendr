@@ -103,6 +103,10 @@ final class EdgeDockAnimator {
         }
     }
 
+    func invalidateBubbleGeometry(_ panel: BubblePanel) {
+        cancelGeometry(panel)
+    }
+
     func animatePeek(_ panel: PeekPanel, near: Bool, render: @escaping (CGFloat) -> Void) {
         let target: CGFloat = near ? 1 : 0
         guard target != peekTarget else { return }

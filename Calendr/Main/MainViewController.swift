@@ -291,8 +291,8 @@ class MainViewController: NSViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func makeEdgeDockViewModel(scheduler: SchedulerType, refreshScheduler: SchedulerType) -> EdgeDockViewModel {
-        EdgeDockViewModel(
+    func makeEdgeDockController(scheduler: SchedulerType, refreshScheduler: SchedulerType) -> EdgeDockController {
+        let viewModel = EdgeDockViewModel(
             calendarService: calendarService,
             dateProvider: dateProvider,
             settings: settingsViewModel,
@@ -301,6 +301,34 @@ class MainViewController: NSViewController {
             scheduler: scheduler,
             refreshScheduler: refreshScheduler
         )
+        let controller = EdgeDockController(
+            viewModel: viewModel,
+            settingsViewModel: settingsViewModel,
+            calendarService: calendarService,
+            dateProvider: dateProvider,
+            placementStore: .init(localStorage: localStorage)
+        )
+        controller.onOpenCalendar = { [weak self] in self?.mainViewModel.openCalendarDateObserver.onNext($0) }
+        controller.onEditItem = { [weak self] item in
+            guard let self else { return }
+            if item.type.isReminder {
+                openReminderEditor(at: dateProvider.now, editingEvent: item)
+            } else {
+                openEventEditor(at: item.start, editingEvent: item)
+            }
+        }
+        controller.onOpenFullEditor = { [weak self] entity, date, title in
+            switch entity {
+            case .event:
+                self?.openEventEditor(at: date, title: title)
+            case .reminder:
+                self?.openReminderEditor(at: date, title: title)
+            }
+        }
+
+        KeyboardShortcuts.onKeyUp(for: .toggleEdgeDock) { [weak controller] in controller?.toggleDock() }
+        KeyboardShortcuts.onKeyUp(for: .edgeDockQuickAdd) { [weak controller] in controller?.openQuickAdd() }
+        return controller
     }
 
     // MARK: - Lifecycle
@@ -677,15 +705,17 @@ class MainViewController: NSViewController {
         openEventEditor(at: startDate)
     }
 
-    private func openEventEditor(at startDate: Date) {
+    private func openEventEditor(at startDate: Date, editingEvent: EventModel? = nil, title: String? = nil) {
 
         let viewModel = EventEditorViewModel(
             startDate: startDate,
             dateProvider: dateProvider,
             calendarService: calendarService,
             settings: settingsViewModel,
-            scheduler: MainScheduler.instance
+            scheduler: MainScheduler.instance,
+            editingEvent: editingEvent
         )
+        if let title { viewModel.title = title }
         let viewController = EventEditorViewController(viewModel: viewModel)
 
         viewController.isResizable = false
@@ -706,13 +736,15 @@ class MainViewController: NSViewController {
         openReminderEditor(at: dueDate)
     }
 
-    @objc private func openReminderEditor(at dueDate: Date) {
+    private func openReminderEditor(at dueDate: Date, editingEvent: EventModel? = nil, title: String? = nil) {
 
         let viewModel = ReminderEditorViewModel(
             dueDate: dueDate,
             calendarService: calendarService,
-            scheduler: MainScheduler.instance
+            scheduler: MainScheduler.instance,
+            editingEvent: editingEvent
         )
+        if let title { viewModel.title = title }
         let viewController = ReminderEditorViewController(viewModel: viewModel)
 
         viewController.isResizable = false

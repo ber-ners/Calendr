@@ -107,6 +107,19 @@ final class EdgeDockPlacementStore {
         save(values)
     }
 
+    /// An explicit Screen Edge preference docks each saved placement while preserving its offset.
+    func dockSavedPlacements(on side: EdgeDockSide) {
+        var values = values
+        values.removeValue(forKey: "floatingX")
+        if let placements = values["displays"] as? [String: [String: Any]] {
+            values["displays"] = placements.mapValues { saved in
+                let placement = Placement(saved)
+                return Placement(side: side, offset: placement.offset).values
+            }
+        }
+        save(values)
+    }
+
     private var values: [String: Any] {
         defaults.dictionary(forKey: Self.storageKey) ?? [:]
     }

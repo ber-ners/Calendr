@@ -37,7 +37,9 @@
 "settings.tab.appearance" = "Зовнішній вигляд";
 "settings.tab.calendars" = "Календарі";
 "settings.tab.keyboard" = "Гарячі клавіші";
+//"settings.tab.edge_dock" = "Edge Dock";
 "settings.tab.about" = "Про програму";
+//"settings.edge_dock.no_writable_calendar" = "No calendar or reminder list is available for writing.";
 
 "settings.menu_bar" = "Панель меню";
 "settings.menu_bar.auto_launch" = "Запуск при вході в систему";

@@ -39,7 +39,9 @@
 "settings.tab.appearance" = "Внешний вид";
 "settings.tab.calendars" = "Календари";
 "settings.tab.keyboard" = "Горячие клавиши";
+//"settings.tab.edge_dock" = "Edge Dock";
 "settings.tab.about" = "О приложении";
+//"settings.edge_dock.no_writable_calendar" = "No calendar or reminder list is available for writing.";
 
 "settings.menu_bar" = "Панель меню";
 "settings.menu_bar.auto_launch" = "Запуск при входе в систему";
