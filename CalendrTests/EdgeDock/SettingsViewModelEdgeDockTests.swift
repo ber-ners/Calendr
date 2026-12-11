@@ -16,7 +16,7 @@ struct SettingsViewModelEdgeDockTests {
         #expect(harness.viewModel.edgeDockEnabled.lastValue() == true)
         #expect(harness.viewModel.edgeDockShowLunar.lastValue() == false)
         #expect(harness.viewModel.edgeDockShowUndatedReminders.lastValue() == false)
-        #expect(harness.viewModel.edgeDockEnabledModules.lastValue() == ["date", "tasks", "events", "quickAdd"])
+        #expect(harness.viewModel.edgeDockEnabledModules.lastValue() == ["date", "tasks", "events", "inbox", "quickAdd"])
         #expect(harness.viewModel.edgeDockMode.lastValue() == EdgeDockMode.autoHide.rawValue)
         #expect(harness.viewModel.edgeDockSide.lastValue() == EdgeDockSide.right.rawValue)
         #expect(harness.viewModel.edgeDockSize.lastValue() == EdgeDockSize.medium.rawValue)
@@ -24,7 +24,7 @@ struct SettingsViewModelEdgeDockTests {
         #expect(harness.storage.edgeDockEnabled == true)
         #expect(harness.storage.edgeDockShowLunar == false)
         #expect(harness.storage.edgeDockShowUndatedReminders == false)
-        #expect(harness.storage.edgeDockEnabledModules == ["date", "tasks", "events", "quickAdd"])
+        #expect(harness.storage.edgeDockEnabledModules == ["date", "tasks", "events", "inbox", "quickAdd"])
     }
 
     @Test func edgeDockShowLunarDefaultFollowsLocalizationAndKeepsExplicitPreference() {
@@ -87,7 +87,7 @@ struct SettingsViewModelEdgeDockTests {
 
         var modules: [String]?
         harness.viewModel.edgeDockEnabledModules.bind { modules = $0 }.disposed(by: bag)
-        #expect(modules == ["date", "tasks", "events", "quickAdd"])
+        #expect(modules == ["date", "tasks", "events", "inbox", "quickAdd"])
 
         harness.viewModel.edgeDockEnabledModulesObserver.onNext(["date", "quickAdd"])
         #expect(modules == ["date", "quickAdd"])

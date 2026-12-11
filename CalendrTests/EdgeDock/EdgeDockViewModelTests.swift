@@ -119,6 +119,46 @@ struct EdgeDockViewModelTests {
         #expect(args?.end == end)
         #expect(args?.timeZone == .utc)
     }
+
+    @Test func inboxActionsUpdateDashboardWithoutQueryingCalendarUntilExplicitConversion() throws {
+        let now: Date = .make(year: 2026, month: 12, day: 12, hour: 9, timeZone: .utc)
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EdgeDockInboxTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fixture = DashboardFixture(now: now, inboxURL: directory.appending(path: "inbox.json"))
+        var calendarQueries = 0
+        var reminderWrites = 0
+        fixture.service.spyEventsObservable.subscribe(onNext: { _ in calendarQueries += 1 }).disposed(by: fixture.bag)
+        fixture.service.spyCreateReminderObservable.subscribe(onNext: { _ in reminderWrites += 1 }).disposed(by: fixture.bag)
+        fixture.subscribe()
+        #expect(fixture.latest?.inbox == .empty)
+
+        let item = try #require(fixture.viewModel.addCapture(text: "New capture"))
+        fixture.viewModel.updateCapture(id: item.id, text: "Updated capture")
+        fixture.viewModel.archiveCapture(id: item.id)
+        fixture.scheduler.advanceTo(now)
+        #expect(fixture.latest?.inbox.pendingCount == 0)
+        #expect(fixture.latest?.inbox.archivedItems.map(\.text) == ["Updated capture"])
+
+        fixture.viewModel.restoreCapture(id: item.id)
+        fixture.scheduler.advanceTo(now)
+        #expect(fixture.latest?.inbox.pendingCount == 1)
+        #expect(fixture.latest?.inbox.pendingItems.map(\.id) == [item.id])
+        #expect(calendarQueries == 1)
+        #expect(reminderWrites == 0)
+
+        fixture.viewModel.convertCaptureToReminder(id: item.id, calendarId: fixture.list.id, date: now, isAllDay: true)
+            .subscribe()
+            .disposed(by: fixture.bag)
+        fixture.scheduler.advanceTo(now)
+        #expect(reminderWrites == 1)
+        #expect(calendarQueries == 2)
+        #expect(fixture.latest?.inbox.pendingCount == 0)
+        #expect(fixture.latest?.inbox.archivedItems.first?.convertedKind == .reminder)
+
+        fixture.viewModel.deleteCapture(id: item.id)
+        fixture.scheduler.advanceTo(now)
+        #expect(fixture.latest?.inbox == .empty)
+    }
 }
 
 private final class DashboardFixture {
@@ -135,7 +175,7 @@ private final class DashboardFixture {
 
     private(set) var latest: EdgeDockDashboardSnapshot?
 
-    init(now: Date, timeZone: TimeZone = .utc) {
+    init(now: Date, timeZone: TimeZone = .utc, inboxURL: URL? = nil) {
         let calendar = Calendar.gregorian.with(locale: Locale(identifier: "en_US")).with(timeZone: timeZone)
         dateProvider = MockDateProvider(calendar: calendar, now: now)
         service = MockCalendarServiceProvider(calendars: [list], dateProvider: dateProvider)
@@ -148,10 +188,20 @@ private final class DashboardFixture {
             autoLauncher: MockAutoLauncher(), autoUpdater: MockAutoUpdater(), dateProvider: dateProvider,
             workspace: workspace, localStorage: storage, notificationCenter: NotificationCenter(), scheduler: scheduler
         )
+        let captureStore: CaptureStore?
+        let captureConverter: CaptureConverter?
+        if let inboxURL {
+            let store = CaptureStore(storageURL: inboxURL, dateProvider: dateProvider)
+            captureStore = store
+            captureConverter = CaptureConverter(calendarService: service, store: store, dateProvider: dateProvider)
+        } else {
+            captureStore = nil
+            captureConverter = nil
+        }
         viewModel = EdgeDockViewModel(
             calendarService: service, dateProvider: dateProvider, settings: settings,
             enabledCalendarIDs: enabledCalendarIDs.asObservable(), workspace: workspace,
-            scheduler: scheduler, refreshScheduler: refreshScheduler
+            scheduler: scheduler, refreshScheduler: refreshScheduler, captureStore: captureStore, captureConverter: captureConverter
         )
     }
 

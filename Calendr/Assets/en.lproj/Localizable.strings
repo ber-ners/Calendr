@@ -41,6 +41,10 @@
 "settings.tab.about" = "About";
 "settings.edge_dock.no_writable_calendar" = "No calendar or reminder list is available for writing.";
 
+"inbox_conversion.capture_unavailable" = "This capture is no longer available to convert.";
+"inbox_conversion.in_progress" = "This capture is already being converted.";
+"inbox_conversion.update_failed" = "The system item was created, but the Inbox update could not be saved.";
+
 "settings.menu_bar" = "Menu Bar";
 "settings.menu_bar.auto_launch" = "Launch at login";
 "settings.menu_bar.launch_agent" = "Relaunch automatically";

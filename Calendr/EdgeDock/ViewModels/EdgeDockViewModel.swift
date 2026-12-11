@@ -6,6 +6,29 @@ struct EdgeDockDashboardSnapshot: Equatable {
     let tasks: EdgeDockTasksState
     let events: EdgeDockEventsState
     let authorization: EdgeDockAuthorizationState
+    let inbox: EdgeDockInboxState
+
+    init(
+        date: EdgeDockDateState,
+        tasks: EdgeDockTasksState,
+        events: EdgeDockEventsState,
+        authorization: EdgeDockAuthorizationState,
+        inbox: EdgeDockInboxState = .empty
+    ) {
+        self.date = date
+        self.tasks = tasks
+        self.events = events
+        self.authorization = authorization
+        self.inbox = inbox
+    }
+}
+
+struct EdgeDockInboxState: Equatable {
+    let pendingItems: [CaptureItem]
+    let archivedItems: [CaptureItem]
+    let pendingCount: Int
+
+    static let empty = Self(pendingItems: [], archivedItems: [], pendingCount: 0)
 }
 
 struct EdgeDockDateState: Equatable {
@@ -48,6 +71,8 @@ final class EdgeDockViewModel {
     private let dateProvider: DateProviding
     private let workspace: WorkspaceServiceProviding
     private let scheduler: SchedulerType
+    private let captureStore: CaptureStoring?
+    private let captureConverter: CaptureConverting?
     private let selectedDate = BehaviorSubject<Date?>(value: nil)
     private let refreshRequests = PublishSubject<Void>()
 
@@ -58,12 +83,16 @@ final class EdgeDockViewModel {
         enabledCalendarIDs: Observable<[String]>,
         workspace: WorkspaceServiceProviding,
         scheduler: SchedulerType,
-        refreshScheduler: SchedulerType
+        refreshScheduler: SchedulerType,
+        captureStore: CaptureStoring? = nil,
+        captureConverter: CaptureConverting? = nil
     ) {
         self.calendarService = calendarService
         self.dateProvider = dateProvider
         self.workspace = workspace
         self.scheduler = scheduler
+        self.captureStore = captureStore
+        self.captureConverter = captureConverter
         isEnabled = settings.edgeDockEnabled.distinctUntilChanged().observe(on: scheduler)
 
         let clock = Observable.merge(
@@ -120,8 +149,19 @@ final class EdgeDockViewModel {
         .observe(on: scheduler)
         .map { day, selection, showLunar in (day, dateState(for: day, selected: selection, showLunar: showLunar)) }
 
-        snapshot = Observable.combineLatest(clock, dates, queries, data)
-            .compactMap { time, date, query, response in
+        let inbox = (captureStore?.items ?? .just([]))
+            .observe(on: scheduler)
+            .map { items in
+                let pending = items.filter { $0.status == .pending }
+                return EdgeDockInboxState(
+                    pendingItems: pending,
+                    archivedItems: items.filter { $0.status == .archived },
+                    pendingCount: pending.count
+                )
+            }
+
+        snapshot = Observable.combineLatest(clock, dates, queries, data, inbox)
+            .compactMap { time, date, query, response, inbox in
                 guard time.day == date.0, time.day == query.day else { return nil }
                 let data = response.flatMap { $0.0 == query ? $0.1 : nil }
                     ?? DashboardData.empty(showUndated: query.canShowUndated)
@@ -129,7 +169,8 @@ final class EdgeDockViewModel {
                     date: date.1,
                     tasks: data.tasks,
                     events: eventsState(for: data.events, now: time.now, calendar: time.day.calendar),
-                    authorization: query.authorization
+                    authorization: query.authorization,
+                    inbox: inbox
                 )
             }
             .distinctUntilChanged()
@@ -173,6 +214,41 @@ final class EdgeDockViewModel {
 
     func openEvent(_ event: EventModel) {
         workspace.open(event)
+    }
+
+    @discardableResult
+    func addCapture(text: String) -> CaptureItem? {
+        captureStore?.add(text: text)
+    }
+
+    func updateCapture(id: UUID, text: String) {
+        captureStore?.update(id: id, text: text)
+    }
+
+    func deleteCapture(id: UUID) {
+        captureStore?.delete(id: id)
+    }
+
+    func archiveCapture(id: UUID) {
+        captureStore?.archive(id: id)
+    }
+
+    func restoreCapture(id: UUID) {
+        captureStore?.restore(id: id)
+    }
+
+    func convertCaptureToReminder(id: UUID, calendarId: String, date: Date, isAllDay: Bool) -> Completable {
+        mutate { [captureConverter] in
+            captureConverter?.convertToReminder(id: id, calendarId: calendarId, date: date, isAllDay: isAllDay, archive: true)
+                ?? .error(CaptureConversionError.captureUnavailable)
+        }
+    }
+
+    func convertCaptureToEvent(id: UUID, calendarId: String, start: Date, end: Date, isAllDay: Bool) -> Completable {
+        mutate { [captureConverter] in
+            captureConverter?.convertToEvent(id: id, calendarId: calendarId, start: start, end: end, isAllDay: isAllDay, archive: true)
+                ?? .error(CaptureConversionError.captureUnavailable)
+        }
     }
 
     @discardableResult

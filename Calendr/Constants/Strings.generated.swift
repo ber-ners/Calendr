@@ -229,6 +229,14 @@ internal enum Strings {
       internal static let singular = Strings.tr("Localizable", "formatter.reminders.singular", fallback: "1 reminder")
     }
   }
+  internal enum InboxConversion {
+    /// This capture is no longer available to convert.
+    internal static let captureUnavailable = Strings.tr("Localizable", "inbox_conversion.capture_unavailable", fallback: "This capture is no longer available to convert.")
+    /// This capture is already being converted.
+    internal static let inProgress = Strings.tr("Localizable", "inbox_conversion.in_progress", fallback: "This capture is already being converted.")
+    /// The system item was created, but the Inbox update could not be saved.
+    internal static let updateFailed = Strings.tr("Localizable", "inbox_conversion.update_failed", fallback: "The system item was created, but the Inbox update could not be saved.")
+  }
   internal enum MapBlackList {
     /// Hide map if location contains any of these words
     internal static let headline = Strings.tr("Localizable", "map_black_list.headline", fallback: "Hide map if location contains any of these words")

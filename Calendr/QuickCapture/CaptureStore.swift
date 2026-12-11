@@ -1,0 +1,185 @@
+import Foundation
+import OSLog
+import RxSwift
+
+protocol CaptureStoring: AnyObject {
+    var items: Observable<[CaptureItem]> { get }
+    var pendingItems: Observable<[CaptureItem]> { get }
+    var pendingCount: Observable<Int> { get }
+
+    @discardableResult func add(text: String) -> CaptureItem?
+    func update(id: UUID, text: String)
+    func delete(id: UUID)
+    @discardableResult func markConverted(id: UUID, kind: CaptureConversionKind, archive: Bool) -> Bool
+    func archive(id: UUID)
+    func restore(id: UUID)
+    func search(query: String) -> Observable<[CaptureItem]>
+}
+
+final class CaptureStore: CaptureStoring {
+    private let storageURL: URL
+    private let dateProvider: DateProviding
+    private let lock = NSLock()
+    private let changes: BehaviorSubject<[CaptureItem]>
+    private let canWrite: Bool
+    private var currentItems: [CaptureItem]
+    private var queuedChanges: [[CaptureItem]] = []
+    private var isPublishing = false
+
+    init(storageURL: URL = CaptureStore.defaultStorageURL, dateProvider: DateProviding) {
+        self.storageURL = storageURL
+        self.dateProvider = dateProvider
+        let savedItems = loadCaptures(from: storageURL, now: dateProvider.now)
+        canWrite = savedItems != nil
+        currentItems = savedItems ?? []
+        changes = BehaviorSubject(value: currentItems)
+    }
+
+    static var defaultStorageURL: URL {
+        URL.applicationSupportDirectory.appending(path: "Margin/inbox.json")
+    }
+
+    var items: Observable<[CaptureItem]> { changes.asObservable() }
+
+    var pendingItems: Observable<[CaptureItem]> {
+        items.map { $0.filter { $0.status == .pending } }.distinctUntilChanged()
+    }
+
+    var pendingCount: Observable<Int> {
+        pendingItems.map(\.count).distinctUntilChanged()
+    }
+
+    @discardableResult
+    func add(text: String) -> CaptureItem? {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return nil }
+        return mutate { items in
+            let item = CaptureItem(text: text, createdAt: dateProvider.now)
+            items.insert(item, at: 0)
+            return item
+        }
+    }
+
+    func update(id: UUID, text: String) {
+        let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        update(id: id) { item in
+            guard item.text != text else { return }
+            item.updateText(text, at: dateProvider.now)
+        }
+    }
+
+    func delete(id: UUID) {
+        mutate { items in items.removeAll { $0.id == id } }
+    }
+
+    @discardableResult
+    func markConverted(id: UUID, kind: CaptureConversionKind, archive: Bool) -> Bool {
+        update(id: id) { item in
+            let status: CaptureStatus = archive || item.status == .archived ? .archived : .converted
+            guard item.status != status || item.convertedKind != kind else { return }
+            item.status = status
+            item.convertedKind = kind
+            item.updatedAt = dateProvider.now
+        }
+    }
+
+    func archive(id: UUID) {
+        update(id: id) { item in
+            guard item.status != .archived else { return }
+            item.status = .archived
+            item.updatedAt = dateProvider.now
+        }
+    }
+
+    func restore(id: UUID) {
+        update(id: id) { item in
+            guard item.status == .archived else { return }
+            item.status = item.convertedKind == nil ? .pending : .converted
+            item.updatedAt = dateProvider.now
+        }
+    }
+
+    func search(query: String) -> Observable<[CaptureItem]> {
+        items.map { $0.filter { $0.matches(query: query) } }.distinctUntilChanged()
+    }
+
+    @discardableResult
+    private func update(id: UUID, _ updateItem: (inout CaptureItem) -> Void) -> Bool {
+        mutate { items in
+            guard let index = items.firstIndex(where: { $0.id == id }) else { return nil }
+            updateItem(&items[index])
+            return true
+        } ?? false
+    }
+
+    @discardableResult
+    private func mutate<Result>(_ change: (inout [CaptureItem]) -> Result?) -> Result? {
+        let (result, shouldPublish): (Result?, Bool) = lock.withLock {
+            var updated = currentItems
+            guard let result = change(&updated) else { return (nil, false) }
+            guard updated != currentItems else { return (result, false) }
+            guard canWrite else { return (nil, false) }
+            do {
+                try FileManager.default.createDirectory(at: storageURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try JSONEncoder().encode(updated).write(to: storageURL, options: .atomic)
+            } catch {
+                captureLogger.error("Could not save Inbox: \(error.localizedDescription, privacy: .private)")
+                return (nil, false)
+            }
+            currentItems = updated
+            queuedChanges.append(updated)
+            guard !isPublishing else { return (result, false) }
+            isPublishing = true
+            return (result, true)
+        }
+        if shouldPublish { publishChanges() }
+        return result
+    }
+
+    // Serialize notifications while allowing observers to perform another store mutation.
+    private func publishChanges() {
+        while let next = lock.withLock({ () -> [CaptureItem]? in
+            guard !queuedChanges.isEmpty else {
+                isPublishing = false
+                return nil
+            }
+            return queuedChanges.removeFirst()
+        }) {
+            changes.onNext(next)
+        }
+    }
+}
+
+private let captureLogger = Logger(subsystem: Bundle.main.bundleIdentifier ?? "Margin", category: "Inbox")
+
+private func loadCaptures(from url: URL, now: Date) -> [CaptureItem]? {
+    let data: Data
+    do {
+        data = try Data(contentsOf: url)
+    } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+        return []
+    } catch {
+        captureLogger.error("Could not read Inbox: \(error.localizedDescription, privacy: .private)")
+        return nil
+    }
+
+    do {
+        return try JSONDecoder().decode([CaptureItem].self, from: data)
+    } catch {
+        let timestamp = now.ISO8601Format().replacingOccurrences(of: ":", with: "-")
+        let filename = "\(url.lastPathComponent).corrupt-\(timestamp)"
+        let directory = url.deletingLastPathComponent()
+        let backup = directory.appending(path: filename)
+        let destination = FileManager.default.fileExists(atPath: backup.path)
+            ? directory.appending(path: "\(filename)-\(UUID().uuidString)")
+            : backup
+        do {
+            try FileManager.default.moveItem(at: url, to: destination)
+            return []
+        } catch {
+            captureLogger.error("Could not back up the corrupt Inbox: \(error.localizedDescription, privacy: .private)")
+            return nil
+        }
+    }
+}

@@ -171,7 +171,7 @@ func registerDefaultPrefs(
         Prefs.edgeDockSize: EdgeDockSize.medium.rawValue,
         Prefs.edgeDockShowLunar: ChineseCalendarSupport.isSupported(preferredLocalizations),
         Prefs.edgeDockShowUndatedReminders: false,
-        Prefs.edgeDockEnabledModules: ["date", "tasks", "events", "quickAdd"],
+        Prefs.edgeDockEnabledModules: ["date", "tasks", "events", "inbox", "quickAdd"],
 
         // Event Details
         Prefs.showMap: true,

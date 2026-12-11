@@ -291,7 +291,12 @@ class MainViewController: NSViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func makeEdgeDockController(scheduler: SchedulerType, refreshScheduler: SchedulerType) -> EdgeDockController {
+    func makeEdgeDockController(
+        scheduler: SchedulerType,
+        refreshScheduler: SchedulerType,
+        captureStore: CaptureStoring
+    ) -> EdgeDockController {
+        let captureConverter = CaptureConverter(calendarService: calendarService, store: captureStore, dateProvider: dateProvider)
         let viewModel = EdgeDockViewModel(
             calendarService: calendarService,
             dateProvider: dateProvider,
@@ -299,7 +304,9 @@ class MainViewController: NSViewController {
             enabledCalendarIDs: calendarListViewModel.enabledCalendars,
             workspace: workspace,
             scheduler: scheduler,
-            refreshScheduler: refreshScheduler
+            refreshScheduler: refreshScheduler,
+            captureStore: captureStore,
+            captureConverter: captureConverter
         )
         let controller = EdgeDockController(
             viewModel: viewModel,

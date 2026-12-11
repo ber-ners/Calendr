@@ -49,6 +49,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let autoLauncher = AutoLauncher(launchServices: launchServices, localStorage: localStorage)
         let dateProvider = DateProvider(notificationCenter: notificationCenter, localStorage: localStorage)
         let calendarAppProvider = CalendarAppProvider(dateProvider: dateProvider, appleScriptRunner: AppleScriptRunner(), clock: .continuous)
+        let captureStore = CaptureStore(dateProvider: dateProvider)
         let workspace = Workspace(localStorage: localStorage, dateProvider: dateProvider, calendarAppProvider: calendarAppProvider)
         let notificationProvider = LocalNotificationProvider()
         let sharedNetworkProvider = NetworkServiceProvider(session: .shared)
@@ -95,7 +96,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         edgeDockController = viewController?.makeEdgeDockController(
             scheduler: MainScheduler.instance,
-            refreshScheduler: MainScheduler.instance
+            refreshScheduler: MainScheduler.instance,
+            captureStore: captureStore
         )
 
         notificationProvider.notificationTap
