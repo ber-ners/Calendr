@@ -609,16 +609,22 @@ extension EdgeDockMockModule {
             )
 
         case .inbox:
+            let count = snapshot.inbox.pendingCount
+            let subtitle = switch count {
+            case 0: Strings.Inbox.empty
+            case 1: Strings.Inbox.oneItem
+            default: Strings.Inbox.itemCount(count)
+            }
             return EdgeDockMockModule(
                 id: kind.rawValue,
                 kind: kind,
-                title: "Inbox",
-                badgeText: "0",
-                subtitle: "Phase 4",
+                title: Strings.Inbox.title,
+                badgeText: "\(count)",
+                subtitle: subtitle,
                 progress: nil,
                 accentColor: .systemPurple,
                 sampleItems: [],
-                supportsInput: false
+                supportsInput: true
             )
 
         case .quickAdd:

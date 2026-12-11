@@ -28,7 +28,7 @@ No Margin release tags have been created yet (current stage: Phase 0.5 — Engin
 
 ### Added
 
-- Add a local Quick Capture Inbox and support converting captures into reminders or calendar events.
+- Add Quick Capture from the Edge Dock or a configurable global shortcut, with a searchable local Inbox that can turn captures into reminders or events.
 - Connect the Edge Dock's Date, Tasks, Events, and Quick Add views to live calendar data, with an Edge Dock settings tab and global shortcuts.
 - Add public EventKit updates and edit mode for existing events and reminders.
 - Add the Phase 3 Edge Dock dashboard ViewModel, task grouping, countdowns, preferences, and shortcut names.

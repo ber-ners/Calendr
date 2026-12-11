@@ -4,9 +4,20 @@ import AppKit
 final class FocusManager {
     private let workspace = NSWorkspace.shared
     private var previousApplication: NSRunningApplication?
+    private var isRequestingFocus = false
 
     func requestBubbleFocus(panel: BubblePanel, responder: NSResponder) {
-        guard panel.isVisible, !panel.allowsKeyFocus else { return }
+        guard panel.isVisible, !isRequestingFocus else { return }
+        isRequestingFocus = true
+        defer { isRequestingFocus = false }
+
+        if panel.isKeyWindow {
+            let editor = (responder as? NSControl)?.currentEditor()
+            if responder !== panel.firstResponder, editor !== panel.firstResponder {
+                panel.makeFirstResponder(responder)
+            }
+            return
+        }
 
         let frontmost = workspace.frontmostApplication
         previousApplication = frontmost.flatMap { isOwnApplication($0) ? nil : $0 }

@@ -229,6 +229,28 @@ internal enum Strings {
       internal static let singular = Strings.tr("Localizable", "formatter.reminders.singular", fallback: "1 reminder")
     }
   }
+  internal enum Inbox {
+    /// Enter to save to Inbox · Esc to close
+    internal static let captureHint = Strings.tr("Localizable", "inbox.capture_hint", fallback: "Enter to save to Inbox · Esc to close")
+    /// Empty
+    internal static let empty = Strings.tr("Localizable", "inbox.empty", fallback: "Empty")
+    /// %ld items
+    internal static func itemCount(_ p1: Int) -> String {
+      return Strings.tr("Localizable", "inbox.item_count", p1, fallback: "%ld items")
+    }
+    /// No captures yet. Type below to add one.
+    internal static let noCaptures = Strings.tr("Localizable", "inbox.no_captures", fallback: "No captures yet. Type below to add one.")
+    /// No captures match your search.
+    internal static let noMatches = Strings.tr("Localizable", "inbox.no_matches", fallback: "No captures match your search.")
+    /// 1 item
+    internal static let oneItem = Strings.tr("Localizable", "inbox.one_item", fallback: "1 item")
+    /// Quick Capture
+    internal static let quickCapture = Strings.tr("Localizable", "inbox.quick_capture", fallback: "Quick Capture")
+    /// Couldn’t save to Inbox.
+    internal static let saveFailed = Strings.tr("Localizable", "inbox.save_failed", fallback: "Couldn’t save to Inbox.")
+    /// Inbox
+    internal static let title = Strings.tr("Localizable", "inbox.title", fallback: "Inbox")
+  }
   internal enum InboxConversion {
     /// This capture is no longer available to convert.
     internal static let captureUnavailable = Strings.tr("Localizable", "inbox_conversion.capture_unavailable", fallback: "This capture is no longer available to convert.")

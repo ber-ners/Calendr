@@ -32,11 +32,13 @@ final class EdgeDockSettingsViewController: NSViewController, SettingsUI {
     private let dateModuleCheckbox = Checkbox(title: "Date")
     private let tasksModuleCheckbox = Checkbox(title: "Tasks")
     private let eventsModuleCheckbox = Checkbox(title: "Events")
+    private let inboxModuleCheckbox = Checkbox(title: Strings.Inbox.title)
     private let quickAddModuleCheckbox = Checkbox(title: "Quick Add")
 
     // Shortcuts
     private let toggleDockRecorder = KeyboardShortcuts.RecorderCocoa(for: .toggleEdgeDock)
     private let quickAddRecorder = KeyboardShortcuts.RecorderCocoa(for: .edgeDockQuickAdd)
+    private let quickCaptureRecorder = KeyboardShortcuts.RecorderCocoa(for: .quickCapture)
 
     init(viewModel: SettingsViewModel) {
         self.viewModel = viewModel
@@ -97,6 +99,7 @@ final class EdgeDockSettingsViewController: NSViewController, SettingsUI {
             dateModuleCheckbox,
             tasksModuleCheckbox,
             eventsModuleCheckbox,
+            inboxModuleCheckbox,
             quickAddModuleCheckbox,
         ])
         .with(orientation: .vertical)
@@ -106,6 +109,7 @@ final class EdgeDockSettingsViewController: NSViewController, SettingsUI {
         NSStackView(views: [
             makeShortcutRow(title: "Toggle Edge Dock", recorder: toggleDockRecorder),
             makeShortcutRow(title: "Edge Dock Quick Add", recorder: quickAddRecorder),
+            makeShortcutRow(title: Strings.Inbox.quickCapture, recorder: quickCaptureRecorder),
         ])
         .with(orientation: .vertical)
         .with(alignment: .width)
@@ -224,6 +228,7 @@ final class EdgeDockSettingsViewController: NSViewController, SettingsUI {
             (.date, dateModuleCheckbox),
             (.tasks, tasksModuleCheckbox),
             (.events, eventsModuleCheckbox),
+            (.inbox, inboxModuleCheckbox),
             (.quickAdd, quickAddModuleCheckbox),
         ]
         let canonicalOrder = modulePairs.map(\.kind.rawValue)

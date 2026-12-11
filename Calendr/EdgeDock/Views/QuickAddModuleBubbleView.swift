@@ -17,6 +17,7 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
     var onQuickCreateReminder: ((String, Date) -> Void)?
     var onQuickCreateEvent: ((String, Date) -> Void)?
     var onOpenFullEditor: ((CalendarEntityType, Date, String) -> Void)?
+    var onOpenQuickCapture: (() -> Void)?
 
     private var referenceDate: Date = Date()
     private var calendar: Calendar = .current
@@ -29,6 +30,7 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
     private let dateChipSwitch = NSSegmentedControl(labels: [Strings.Formatter.Date.today, "Tomorrow"], trackingMode: .selectOne, target: nil, action: nil)
     private let addButton = EdgeDockBubbleUI.makePillButton(title: "Add", fontSize: 11.5, weight: .semibold)
     private let fullEditorButton = EdgeDockBubbleUI.makePillButton(title: "Open Full Editor…", fontSize: 11, weight: .regular)
+    private let quickCaptureButton = EdgeDockBubbleUI.makePillButton(title: Strings.Inbox.quickCapture, fontSize: 11, weight: .regular)
 
     var textInputResponder: NSResponder? { inputField }
 
@@ -140,11 +142,16 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         fullEditorButton.target = self
         fullEditorButton.action = #selector(handleOpenFullEditor)
 
+        quickCaptureButton.target = self
+        quickCaptureButton.action = #selector(handleOpenQuickCapture)
+        let footerRow = NSStackView(views: [fullEditorButton, quickCaptureButton])
+            .with(alignment: .centerY)
+
         rootStack.addArrangedSubview(headerRow)
         rootStack.addArrangedSubview(separator)
         rootStack.addArrangedSubview(inputField)
         rootStack.addArrangedSubview(controlsRow)
-        rootStack.addArrangedSubview(fullEditorButton)
+        rootStack.addArrangedSubview(footerRow)
 
         headerRow.width(equalTo: rootStack.widthAnchor, constant: -32)
         separator.width(equalTo: rootStack.widthAnchor, constant: -32)
@@ -201,5 +208,9 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
     @objc private func handleOpenFullEditor() {
         let title = inputField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         onOpenFullEditor?(isReminderSelected ? .reminder : .event, targetDate(), title)
+    }
+
+    @objc private func handleOpenQuickCapture() {
+        onOpenQuickCapture?()
     }
 }

@@ -335,6 +335,7 @@ class MainViewController: NSViewController {
 
         KeyboardShortcuts.onKeyUp(for: .toggleEdgeDock) { [weak controller] in controller?.toggleDock() }
         KeyboardShortcuts.onKeyUp(for: .edgeDockQuickAdd) { [weak controller] in controller?.openQuickAdd() }
+        KeyboardShortcuts.onKeyUp(for: .quickCapture) { [weak controller] in controller?.openQuickCapture() }
         return controller
     }
 

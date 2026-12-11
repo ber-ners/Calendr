@@ -19,7 +19,7 @@ final class CapturePanel: EdgeDockPanel {
 
     let captureView = CaptureView()
 
-    var onSubmit: ((String) -> Void)?
+    var onSubmit: ((String) -> Bool)?
     var onClose: (() -> Void)?
 
     private var previousApplication: NSRunningApplication?
@@ -57,10 +57,12 @@ final class CapturePanel: EdgeDockPanel {
     /// Presents the capture panel centered on `screen` and focuses its input field
     /// without activating `NSApp`.
     func presentCentered(on screen: NSScreen) {
-        let frontmost = NSWorkspace.shared.frontmostApplication
-        previousApplication = frontmost.flatMap { isOwnApplication($0) ? nil : $0 }
+        if !isKeyWindow {
+            let frontmost = NSWorkspace.shared.frontmostApplication
+            previousApplication = frontmost.flatMap { isOwnApplication($0) ? nil : $0 }
+        }
 
-        captureView.resetInput()
+        if !isVisible { captureView.resetInput() }
         let width = CaptureView.defaultWidth
         let height = max(120, captureView.preferredContentHeight())
         let visible = screen.visibleFrame
@@ -90,6 +92,7 @@ final class CapturePanel: EdgeDockPanel {
 
     /// Closes the capture panel and optionally restores focus to the previous application.
     func dismiss(restorePreviousApp: Bool = true) {
+        guard isVisible else { return }
         let wasKey = isKeyWindow
         let previous = previousApplication
         previousApplication = nil
@@ -118,8 +121,11 @@ final class CapturePanel: EdgeDockPanel {
 
         captureView.onSubmit = { [weak self] text in
             guard let self else { return }
-            self.onSubmit?(text)
-            self.dismiss(restorePreviousApp: true)
+            if onSubmit?(text) == true {
+                dismiss(restorePreviousApp: true)
+            } else {
+                captureView.showSaveError()
+            }
         }
 
         captureView.onEscape = { [weak self] in

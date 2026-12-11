@@ -49,20 +49,22 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
     var onFocusRequest: ((NSResponder) -> Void)?
     var onEscape: (() -> Void)?
     var onSearchQueryChange: ((String) -> Void)?
-    var onAddItem: ((String) -> Void)?
+    var onAddItem: ((String) -> Bool)?
     var onUpdateItem: ((UUID, String) -> Void)?
     var onConvertToReminder: ((UUID) -> Void)?
     var onConvertToEvent: ((UUID) -> Void)?
     var onArchiveItem: ((UUID) -> Void)?
     var onDeleteItem: ((UUID) -> Void)?
+    var onPreferredHeightChange: (() -> Void)?
 
     var textInputResponder: NSResponder? { quickAddField }
 
     private var items: [InboxRowModel] = []
     private var editingItemID: UUID?
+    private weak var editingField: EdgeDockBubbleTextField?
 
     private let rootStack = NSStackView(.vertical)
-    private let titleLabel = NSTextField(labelWithString: "Inbox")
+    private let titleLabel = NSTextField(labelWithString: Strings.Inbox.title)
     private let pendingBadge = EdgeDockBubbleUI.makeHeaderBadge(text: "0")
     private let searchField = EdgeDockBubbleSearchField()
     private let separator = EdgeDockBubbleUI.makeSeparator()
@@ -71,6 +73,7 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
     private let itemsStack = NSStackView(.vertical)
     private lazy var scrollContainer = EdgeDockBubbleUI.makeScrollContainer(documentView: listDocumentView, maxHeight: 236)
     private let quickAddField = EdgeDockBubbleTextField()
+    private let saveErrorLabel = NSTextField(wrappingLabelWithString: Strings.Inbox.saveFailed)
 
     private let relativeFormatter: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
@@ -98,38 +101,48 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
     }
 
     func configure(items: [InboxRowModel], totalPendingCount: Int) {
+        let pendingText = "\(totalPendingCount)"
+        guard items != self.items || pendingBadge.stringValue != pendingText else { return }
         self.items = items
         if let editingItemID, !items.contains(where: { $0.id == editingItemID }) {
             self.editingItemID = nil
         }
 
-        pendingBadge.stringValue = "\(max(0, totalPendingCount))"
+        pendingBadge.stringValue = pendingText
         rebuildRows()
         applyAppearance()
         invalidateIntrinsicContentSize()
     }
 
-    // MARK: - NSTextFieldDelegate & NSSearchFieldDelegate
-
-    func controlTextDidBeginEditing(_ obj: Notification) {
-        guard let control = obj.object as? NSResponder else { return }
-        onFocusRequest?(control)
+    func endEditing() {
+        guard editingItemID != nil else { return }
+        editingItemID = nil
+        rebuildRows()
+        applyAppearance()
     }
+
+    // MARK: - NSTextFieldDelegate & NSSearchFieldDelegate
 
     func controlTextDidChange(_ obj: Notification) {
         guard let control = obj.object as? NSControl else { return }
         if control === searchField {
-            onSearchQueryChange?(searchField.stringValue)
+            searchQueryChanged()
+        } else if control === quickAddField {
+            setSaveErrorVisible(false)
         }
     }
 
     func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
         if control === quickAddField {
             if commandSelector == #selector(NSResponder.insertNewline(_:)) {
-                let trimmed = quickAddField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                let trimmed = textView.string.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !trimmed.isEmpty else { return true }
-                quickAddField.stringValue = ""
-                onAddItem?(trimmed)
+                let saved = onAddItem?(trimmed) == true
+                if saved {
+                    textView.string = ""
+                    quickAddField.stringValue = ""
+                }
+                setSaveErrorVisible(!saved)
                 return true
             }
             if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
@@ -142,8 +155,9 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
         if control === searchField {
             if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
                 if !searchField.stringValue.isEmpty {
+                    textView.string = ""
                     searchField.stringValue = ""
-                    onSearchQueryChange?("")
+                    searchQueryChanged()
                 } else {
                     onEscape?()
                 }
@@ -152,21 +166,19 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
             return false
         }
 
-        if let editingID = editingItemID, let field = control as? EdgeDockBubbleTextField, field.tag == editingID.hashValue {
+        if let editingID = editingItemID, control === editingField {
             if commandSelector == #selector(NSResponder.insertNewline(_:)) {
-                let trimmed = field.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
-                editingItemID = nil
+                let trimmed = textView.string.trimmingCharacters(in: .whitespacesAndNewlines)
+                endEditing()
                 if !trimmed.isEmpty {
                     onUpdateItem?(editingID, trimmed)
                 }
-                rebuildRows()
-                applyAppearance()
+                onPreferredHeightChange?()
                 return true
             }
             if commandSelector == #selector(NSResponder.cancelOperation(_:)) {
-                editingItemID = nil
-                rebuildRows()
-                applyAppearance()
+                endEditing()
+                onPreferredHeightChange?()
                 return true
             }
         }
@@ -208,6 +220,8 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
         searchField.placeholderString = "Search Inbox..."
         searchField.focusRingType = .default
         searchField.sendsSearchStringImmediately = true
+        searchField.target = self
+        searchField.action = #selector(searchQueryChanged)
         searchField.onMouseDownFocusRequest = { [weak self] responder in
             self?.onFocusRequest?(responder)
         }
@@ -231,11 +245,16 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
             self?.onFocusRequest?(responder)
         }
 
+        saveErrorLabel.font = .systemFont(ofSize: 11)
+        saveErrorLabel.textColor = .systemRed
+        saveErrorLabel.isHidden = true
+
         rootStack.addArrangedSubview(headerRow)
         rootStack.addArrangedSubview(searchField)
         rootStack.addArrangedSubview(separator)
         rootStack.addArrangedSubview(scrollContainer.scrollView)
         rootStack.addArrangedSubview(quickAddField)
+        rootStack.addArrangedSubview(saveErrorLabel)
 
         headerRow.width(equalTo: rootStack.widthAnchor, constant: -32)
         searchField.width(equalTo: rootStack.widthAnchor, constant: -32)
@@ -243,19 +262,26 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
         scrollContainer.scrollView.width(equalTo: rootStack.widthAnchor, constant: -32)
         listDocumentView.width(equalTo: scrollContainer.scrollView.widthAnchor)
         quickAddField.width(equalTo: rootStack.widthAnchor, constant: -32)
+        saveErrorLabel.width(equalTo: rootStack.widthAnchor, constant: -32)
 
         rebuildRows()
         applyAppearance()
     }
 
-    private func rebuildRows() {
+    private func rebuildRows(focusEditor: Bool = false) {
+        let editor = editingField?.currentEditor()
+        let draft = editor?.string ?? editingField?.stringValue
+        let restoreEditorFocus = focusEditor || (editor != nil && editor === window?.firstResponder)
+        editingField = nil
         itemsStack.arrangedSubviews.forEach {
             itemsStack.removeArrangedSubview($0)
             $0.removeFromSuperview()
         }
 
         if items.isEmpty {
-            let emptyLabel = NSTextField(wrappingLabelWithString: "No captures yet — press shortcut or type below")
+            let message = pendingBadge.stringValue == "0"
+                ? Strings.Inbox.noCaptures : Strings.Inbox.noMatches
+            let emptyLabel = NSTextField(wrappingLabelWithString: message)
             emptyLabel.font = .systemFont(ofSize: 11.5)
             emptyLabel.textColor = .tertiaryLabelColor
             emptyLabel.alignment = .center
@@ -269,6 +295,16 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
             let row = makeItemRow(for: item, index: index)
             itemsStack.addArrangedSubview(row)
             row.width(equalTo: itemsStack.widthAnchor)
+        }
+
+        if let editingField {
+            if let draft { editingField.stringValue = draft }
+            if restoreEditorFocus {
+                DispatchQueue.main.async { [weak self, weak editingField] in
+                    guard let self, let editingField, editingField === self.editingField else { return }
+                    self.onFocusRequest?(editingField)
+                }
+            }
         }
 
         itemsStack.layoutSubtreeIfNeeded()
@@ -296,17 +332,13 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
             editField.font = .systemFont(ofSize: 12)
             editField.drawsBackground = true
             editField.stringValue = item.text
-            editField.tag = item.id.hashValue
             editField.onMouseDownFocusRequest = { [weak self] responder in
                 self?.onFocusRequest?(responder)
             }
             rowStack.addArrangedSubview(editField)
             editField.width(equalTo: rowStack.widthAnchor, constant: -18)
 
-            DispatchQueue.main.async { [weak self, weak editField] in
-                guard let self, let editField else { return }
-                self.onFocusRequest?(editField)
-            }
+            editingField = editField
         } else {
             let textLabel = NSTextField(wrappingLabelWithString: item.text)
             textLabel.font = .systemFont(ofSize: 12, weight: .regular)
@@ -448,20 +480,36 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
         return items[tag]
     }
 
+    private func setSaveErrorVisible(_ visible: Bool) {
+        guard saveErrorLabel.isHidden == visible else { return }
+        saveErrorLabel.isHidden = !visible
+        onPreferredHeightChange?()
+    }
+
+    private func beginEditing(_ item: InboxRowModel) {
+        if editingItemID != item.id {
+            editingItemID = item.id
+            editingField = nil
+        }
+        rebuildRows(focusEditor: true)
+        applyAppearance()
+        onPreferredHeightChange?()
+    }
+
     // MARK: - Actions
+
+    @objc private func searchQueryChanged() {
+        onSearchQueryChange?(searchField.stringValue)
+    }
 
     @objc private func handleDoubleClickRow(_ gesture: NSClickGestureRecognizer) {
         guard let view = gesture.view, let item = item(forTag: view.tag) else { return }
-        editingItemID = item.id
-        rebuildRows()
-        applyAppearance()
+        beginEditing(item)
     }
 
     @objc private func handleEditButton(_ sender: NSButton) {
         guard let item = item(forTag: sender.tag) else { return }
-        editingItemID = item.id
-        rebuildRows()
-        applyAppearance()
+        beginEditing(item)
     }
 
     @objc private func handleOpenURL(_ sender: NSButton) {

@@ -27,8 +27,14 @@ struct EdgeDockInboxState: Equatable {
     let pendingItems: [CaptureItem]
     let archivedItems: [CaptureItem]
     let pendingCount: Int
+    let searchQuery: String
 
-    static let empty = Self(pendingItems: [], archivedItems: [], pendingCount: 0)
+    var visibleItems: [CaptureItem] {
+        guard !searchQuery.isEmpty else { return pendingItems }
+        return pendingItems.filter { $0.matches(query: searchQuery) }
+    }
+
+    static let empty = Self(pendingItems: [], archivedItems: [], pendingCount: 0, searchQuery: "")
 }
 
 struct EdgeDockDateState: Equatable {
@@ -74,6 +80,7 @@ final class EdgeDockViewModel {
     private let captureStore: CaptureStoring?
     private let captureConverter: CaptureConverting?
     private let selectedDate = BehaviorSubject<Date?>(value: nil)
+    private let inboxSearchQuery = BehaviorSubject(value: "")
     private let refreshRequests = PublishSubject<Void>()
 
     init(
@@ -149,14 +156,15 @@ final class EdgeDockViewModel {
         .observe(on: scheduler)
         .map { day, selection, showLunar in (day, dateState(for: day, selected: selection, showLunar: showLunar)) }
 
-        let inbox = (captureStore?.items ?? .just([]))
+        let inbox = Observable.combineLatest(captureStore?.items ?? .just([]), inboxSearchQuery.distinctUntilChanged())
             .observe(on: scheduler)
-            .map { items in
+            .map { items, query in
                 let pending = items.filter { $0.status == .pending }
                 return EdgeDockInboxState(
                     pendingItems: pending,
                     archivedItems: items.filter { $0.status == .archived },
-                    pendingCount: pending.count
+                    pendingCount: pending.count,
+                    searchQuery: query
                 )
             }
 
@@ -219,6 +227,10 @@ final class EdgeDockViewModel {
     @discardableResult
     func addCapture(text: String) -> CaptureItem? {
         captureStore?.add(text: text)
+    }
+
+    func searchCaptures(query: String) {
+        inboxSearchQuery.onNext(query.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     func updateCapture(id: UUID, text: String) {

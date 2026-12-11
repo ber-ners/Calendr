@@ -41,6 +41,20 @@
 "settings.tab.about" = "Rreth";
 //"settings.edge_dock.no_writable_calendar" = "No calendar or reminder list is available for writing.";
 
+//"inbox.title" = "Inbox";
+//"inbox.empty" = "Empty";
+//"inbox.one_item" = "1 item";
+//"inbox.item_count" = "%ld items";
+//"inbox.quick_capture" = "Quick Capture";
+//"inbox.capture_hint" = "Enter to save to Inbox · Esc to close";
+//"inbox.no_captures" = "No captures yet. Type below to add one.";
+//"inbox.no_matches" = "No captures match your search.";
+//"inbox.save_failed" = "Couldn’t save to Inbox.";
+
+//"inbox_conversion.capture_unavailable" = "This capture is no longer available to convert.";
+//"inbox_conversion.in_progress" = "This capture is already being converted.";
+//"inbox_conversion.update_failed" = "The system item was created, but the Inbox update could not be saved.";
+
 "settings.menu_bar" = "Shiriti i Menysë";
 "settings.menu_bar.auto_launch" = "Nisni në hyrje";
 //"settings.menu_bar.launch_agent" = "Relaunch automatically";

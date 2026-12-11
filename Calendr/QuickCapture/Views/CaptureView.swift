@@ -36,12 +36,12 @@ final class CaptureView: EdgeDockFlippedView, NSTextFieldDelegate {
     private let rootStack = NSStackView(.vertical)
     private let headerRow = NSStackView(.horizontal)
     private let iconView = NSImageView()
-    private let titleLabel = NSTextField(labelWithString: "Quick Capture")
+    private let titleLabel = NSTextField(labelWithString: Strings.Inbox.quickCapture)
     private let inputField = EdgeDockBubbleTextField()
     private let chipsScrollView = NSScrollView()
     private let chipsStack = NSStackView(.horizontal)
     private let separator = EdgeDockBubbleUI.makeSeparator()
-    private let hintsLabel = NSTextField(labelWithString: "Enter to save to Inbox · Esc to close")
+    private let hintsLabel = NSTextField(labelWithString: Strings.Inbox.captureHint)
     private let saveButton = EdgeDockBubbleUI.makePillButton(title: "Save", fontSize: 11.5, weight: .semibold)
 
     private var currentMetadata: CapturePreviewMetadata = .empty
@@ -68,17 +68,19 @@ final class CaptureView: EdgeDockFlippedView, NSTextFieldDelegate {
 
     func resetInput() {
         inputField.stringValue = ""
+        setSaveErrorVisible(false)
         updatePreviewChips(for: "")
         updateSaveButtonState()
     }
 
-    // MARK: - NSTextFieldDelegate
-
-    func controlTextDidBeginEditing(_ obj: Notification) {
-        onFocusRequest?(inputField)
+    func showSaveError() {
+        setSaveErrorVisible(true)
     }
 
+    // MARK: - NSTextFieldDelegate
+
     func controlTextDidChange(_ obj: Notification) {
+        setSaveErrorVisible(false)
         updatePreviewChips(for: inputField.stringValue)
         updateSaveButtonState()
     }
@@ -121,7 +123,7 @@ final class CaptureView: EdgeDockFlippedView, NSTextFieldDelegate {
         ])
 
         let symbolConfig = NSImage.SymbolConfiguration(pointSize: 13, weight: .semibold)
-        iconView.image = NSImage(systemSymbolName: "tray.and.arrow.down.fill", accessibilityDescription: "Quick Capture")?
+        iconView.image = NSImage(systemSymbolName: "tray.and.arrow.down.fill", accessibilityDescription: Strings.Inbox.quickCapture)?
             .withSymbolConfiguration(symbolConfig)
         iconView.contentTintColor = .controlAccentColor
         iconView.setContentHuggingPriority(.required, for: .horizontal)
@@ -199,8 +201,12 @@ final class CaptureView: EdgeDockFlippedView, NSTextFieldDelegate {
     private func submitCurrentInput() {
         let trimmed = inputField.stringValue.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        resetInput()
         onSubmit?(trimmed)
+    }
+
+    private func setSaveErrorVisible(_ visible: Bool) {
+        hintsLabel.stringValue = visible ? Strings.Inbox.saveFailed : Strings.Inbox.captureHint
+        hintsLabel.textColor = visible ? .systemRed : .secondaryLabelColor
     }
 
     private func updateSaveButtonState() {

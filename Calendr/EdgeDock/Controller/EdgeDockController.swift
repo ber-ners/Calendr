@@ -34,6 +34,7 @@ final class EdgeDockController: NSObject {
     private let railPanel = RailPanel(railView: RailView(modules: []))
     private let bubblePanel = BubblePanel(allowsKeyFocus: false)
     private let bubbleView = EdgeDockBubbleHostView()
+    private var capturePanel: CapturePanel?
     private let focusManager = FocusManager()
     private let animator = EdgeDockAnimator()
     private let fullScreenMonitor = FullScreenMonitor()
@@ -155,10 +156,37 @@ final class EdgeDockController: NSObject {
             dismissBubble(restorePreviousApp: false)
             onOpenFullEditor?(entity, timedEntryDate(on: date), title)
         }
+        bubbleView.onInboxSearchQueryChange = { [weak self] in self?.viewModel.searchCaptures(query: $0) }
+        bubbleView.onAddCapture = { [weak self] in self?.viewModel.addCapture(text: $0) != nil }
+        bubbleView.onUpdateCapture = { [weak self] in self?.viewModel.updateCapture(id: $0, text: $1) }
+        bubbleView.onArchiveCapture = { [weak self] in self?.viewModel.archiveCapture(id: $0) }
+        bubbleView.onDeleteCapture = { [weak self] in self?.viewModel.deleteCapture(id: $0) }
+        bubbleView.onConvertCaptureToReminder = { [weak self] id in
+            guard let self else { return }
+            let today = dateProvider.calendar.startOfDay(for: dateProvider.now)
+            perform(creationCalendar(for: .reminder).flatMapCompletable { [viewModel] calendar in
+                viewModel.convertCaptureToReminder(id: id, calendarId: calendar.id, date: today, isAllDay: true)
+            })
+        }
+        bubbleView.onConvertCaptureToEvent = { [weak self] id in
+            guard let self else { return }
+            let start = dateProvider.now.rounded(toNext: .hour, using: dateProvider)
+            perform(creationCalendar(for: .event).flatMapCompletable { [viewModel] calendar in
+                viewModel.convertCaptureToEvent(
+                    id: id, calendarId: calendar.id, start: start, end: start.addingTimeInterval(3600), isAllDay: false
+                )
+            })
+        }
+        bubbleView.onOpenQuickCapture = { [weak self] in self?.openQuickCapture() }
+        bubbleView.onInboxLayoutChange = { [weak self] in
+            guard let self, bubble != nil, bubbleView.currentKind == .inbox else { return }
+            refreshBubble()
+        }
     }
 
     private func focusBubbleInput(_ responder: NSResponder) {
-        guard bubble != nil else { return }
+        guard bubble != nil, capturePanel?.isVisible != true,
+              let view = responder as? NSView, view.window === bubblePanel, !view.isHiddenOrHasHiddenAncestor else { return }
         focusManager.requestBubbleFocus(panel: bubblePanel, responder: responder)
     }
 
@@ -256,6 +284,7 @@ final class EdgeDockController: NSObject {
     }
 
     func stop() {
+        capturePanel?.dismiss()
         guard isRunning else { return }
         isRunning = false
         dashboardDisposeBag = DisposeBag()
@@ -291,8 +320,24 @@ final class EdgeDockController: NSObject {
         }
     }
 
+    func openQuickCapture() {
+        guard let screen = activeScreen ?? NSScreen.main ?? NSScreen.screens.first else { return }
+        if bubble != nil { dismissBubble() }
+
+        let panel: CapturePanel
+        if let capturePanel {
+            panel = capturePanel
+        } else {
+            panel = CapturePanel()
+            panel.onSubmit = { [weak self] in self?.viewModel.addCapture(text: $0) != nil }
+            panel.onClose = { [weak self] in self?.pointerTracker.sample() }
+            capturePanel = panel
+        }
+        panel.presentCentered(on: screen)
+    }
+
     private func applyDashboard(_ snapshot: EdgeDockDashboardSnapshot, enabledModuleIDs: [String]) {
-        let enabled = EdgeDockModuleKind.allCases.filter { $0 != .inbox && enabledModuleIDs.contains($0.rawValue) }
+        let enabled = EdgeDockModuleKind.allCases.filter { enabledModuleIDs.contains($0.rawValue) }
         let previousModule = intent.snapshot.cell.flatMap { modules[safe: $0] }
         let quickAddWithoutTile = intent.snapshot.cell == modules.count
         let modulesChanged = modules != enabled
@@ -387,6 +432,7 @@ final class EdgeDockController: NSObject {
         railPanel.railView.selectedIndex = nil
         setHoveredCell(nil)
         focusManager.resignBubbleFocus(panel: bubblePanel, restorePreviousApp: restorePreviousApp)
+        bubbleView.endInboxEditing()
         animator.reset(peekPanel)
         animator.reset(railPanel)
         animator.reset(bubblePanel)
@@ -755,6 +801,7 @@ final class EdgeDockController: NSObject {
         let kind = modules[safe: index] ?? .quickAdd
         if kind != bubbleView.currentKind {
             focusManager.resignBubbleFocus(panel: bubblePanel, restorePreviousApp: true)
+            bubbleView.endInboxEditing()
         }
         bubbleView.configure(kind: kind, snapshot: dashboard, calendar: dateProvider.calendar)
         railPanel.railView.selectedIndex = modules.indices.contains(index) ? index : nil
@@ -821,6 +868,7 @@ final class EdgeDockController: NSObject {
         bubble = nil
         railPanel.railView.selectedIndex = nil
         focusManager.resignBubbleFocus(panel: bubblePanel, restorePreviousApp: restorePreviousApp)
+        bubbleView.endInboxEditing()
         animator.hide(bubblePanel)
     }
 }

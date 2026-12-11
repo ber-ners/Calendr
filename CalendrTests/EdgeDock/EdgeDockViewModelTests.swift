@@ -120,6 +120,37 @@ struct EdgeDockViewModelTests {
         #expect(args?.timeZone == .utc)
     }
 
+    @Test func inboxSearchTracksPendingEditsWithoutFilteringTheRailCount() throws {
+        let now: Date = .make(year: 2026, month: 12, day: 12, hour: 9, timeZone: .utc)
+        let directory = FileManager.default.temporaryDirectory.appending(path: "EdgeDockInboxTests-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let fixture = DashboardFixture(now: now, inboxURL: directory.appending(path: "inbox.json"))
+        let travel = try #require(fixture.viewModel.addCapture(text: "Book a train #travel"))
+        let groceries = try #require(fixture.viewModel.addCapture(text: "Buy groceries"))
+        fixture.subscribe()
+
+        fixture.viewModel.searchCaptures(query: "  TRAIN #Travel  ")
+        fixture.scheduler.advanceTo(now)
+        let filtered = try #require(fixture.latest)
+        #expect(filtered.inbox.visibleItems.map(\.id) == [travel.id])
+        #expect(EdgeDockMockModule.modules(from: filtered, enabledModules: [.inbox]).first?.badgeText == "2")
+
+        fixture.viewModel.updateCapture(id: groceries.id, text: "Buy groceries for the train #travel")
+        fixture.viewModel.archiveCapture(id: travel.id)
+        fixture.scheduler.advanceTo(now)
+        #expect(fixture.latest?.inbox.visibleItems.map(\.id) == [groceries.id])
+        #expect(fixture.latest?.inbox.pendingCount == 1)
+
+        fixture.viewModel.searchCaptures(query: "no match")
+        fixture.scheduler.advanceTo(now)
+        #expect(fixture.latest?.inbox.visibleItems.isEmpty == true)
+        #expect(fixture.latest?.inbox.pendingCount == 1)
+
+        fixture.viewModel.searchCaptures(query: " ")
+        fixture.scheduler.advanceTo(now)
+        #expect(fixture.latest?.inbox.visibleItems.map(\.id) == [groceries.id])
+    }
+
     @Test func inboxActionsUpdateDashboardWithoutQueryingCalendarUntilExplicitConversion() throws {
         let now: Date = .make(year: 2026, month: 12, day: 12, hour: 9, timeZone: .utc)
         let directory = FileManager.default.temporaryDirectory.appending(path: "EdgeDockInboxTests-\(UUID().uuidString)")

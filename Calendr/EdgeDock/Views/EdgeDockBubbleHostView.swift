@@ -8,7 +8,7 @@
 
 import AppKit
 
-/// Unified container view for `BubblePanel` that switches between the Phase 3 module views
+/// Unified container view for `BubblePanel` that switches between the module views
 /// and forwards user intents without maintaining duplicate state caches.
 final class EdgeDockBubbleHostView: EdgeDockFlippedView {
 
@@ -24,6 +24,15 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
     var onOpenEvent: ((EventModel) -> Void)?
     var onOpenPrivacySettings: ((CalendarEntityType) -> Void)?
     var onOpenFullEditor: ((CalendarEntityType, Date, String) -> Void)?
+    var onInboxSearchQueryChange: ((String) -> Void)?
+    var onAddCapture: ((String) -> Bool)?
+    var onUpdateCapture: ((UUID, String) -> Void)?
+    var onConvertCaptureToReminder: ((UUID) -> Void)?
+    var onConvertCaptureToEvent: ((UUID) -> Void)?
+    var onArchiveCapture: ((UUID) -> Void)?
+    var onDeleteCapture: ((UUID) -> Void)?
+    var onOpenQuickCapture: (() -> Void)?
+    var onInboxLayoutChange: (() -> Void)?
 
     private(set) var currentKind: EdgeDockModuleKind = .date
     private var latestSnapshot: EdgeDockDashboardSnapshot?
@@ -32,10 +41,7 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
     private let tasksView = TasksModuleBubbleView()
     private let eventsView = EventsModuleBubbleView()
     private let quickAddView = QuickAddModuleBubbleView()
-    private let inboxPlaceholderView = EdgeDockBubblePlaceholderView(
-        title: "Inbox",
-        message: "Inbox unlocks in Phase 4"
-    )
+    private let inboxView = InboxBubbleView()
 
     var textInputResponder: NSResponder? {
         switch currentKind {
@@ -43,7 +49,9 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
             return tasksView.textInputResponder
         case .quickAdd:
             return quickAddView.textInputResponder
-        case .date, .events, .inbox:
+        case .inbox:
+            return inboxView.textInputResponder
+        case .date, .events:
             return nil
         }
     }
@@ -71,7 +79,7 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
         case .quickAdd:
             return quickAddView.preferredContentHeight(maxHeight: maxHeight)
         case .inbox:
-            return inboxPlaceholderView.preferredContentHeight(maxHeight: maxHeight)
+            return inboxView.preferredContentHeight(maxHeight: maxHeight)
         }
     }
 
@@ -108,10 +116,25 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
         case .quickAdd:
             quickAddView.configure(referenceDate: referenceDate, calendar: calendar)
         case .inbox:
-            break
+            let inbox = snapshot?.inbox ?? .empty
+            let rows = inbox.visibleItems.map { item in
+                InboxRowModel(
+                    id: item.id,
+                    text: item.text,
+                    detectedURLs: item.detectedURLs,
+                    tags: item.tags,
+                    createdAt: item.createdAt,
+                    isArchived: item.status == .archived
+                )
+            }
+            inboxView.configure(items: rows, totalPendingCount: inbox.pendingCount)
         }
 
         invalidateIntrinsicContentSize()
+    }
+
+    func endInboxEditing() {
+        inboxView.endEditing()
     }
 
     // MARK: - Setup
@@ -120,7 +143,7 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
         wantsLayer = true
         clipsToBounds = true
 
-        for child in [dateView, tasksView, eventsView, quickAddView, inboxPlaceholderView] {
+        for child in [dateView, tasksView, eventsView, quickAddView, inboxView] {
             addSubview(child)
             child.translatesAutoresizingMaskIntoConstraints = false
             NSLayoutConstraint.activate([
@@ -189,6 +212,18 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
         quickAddView.onOpenFullEditor = { [weak self] entity, date, title in
             self?.onOpenFullEditor?(entity, date, title)
         }
+        quickAddView.onOpenQuickCapture = { [weak self] in self?.onOpenQuickCapture?() }
+
+        inboxView.onFocusRequest = { [weak self] in self?.onFocusRequest?($0) }
+        inboxView.onEscape = { [weak self] in self?.onEscape?() }
+        inboxView.onSearchQueryChange = { [weak self] in self?.onInboxSearchQueryChange?($0) }
+        inboxView.onAddItem = { [weak self] in self?.onAddCapture?($0) ?? false }
+        inboxView.onUpdateItem = { [weak self] in self?.onUpdateCapture?($0, $1) }
+        inboxView.onConvertToReminder = { [weak self] in self?.onConvertCaptureToReminder?($0) }
+        inboxView.onConvertToEvent = { [weak self] in self?.onConvertCaptureToEvent?($0) }
+        inboxView.onArchiveItem = { [weak self] in self?.onArchiveCapture?($0) }
+        inboxView.onDeleteItem = { [weak self] in self?.onDeleteCapture?($0) }
+        inboxView.onPreferredHeightChange = { [weak self] in self?.onInboxLayoutChange?() }
     }
 
     private func updateActiveSubview() {
@@ -196,56 +231,6 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
         tasksView.isHidden = currentKind != .tasks
         eventsView.isHidden = currentKind != .events
         quickAddView.isHidden = currentKind != .quickAdd
-        inboxPlaceholderView.isHidden = currentKind != .inbox
-    }
-}
-
-private final class EdgeDockBubblePlaceholderView: EdgeDockFlippedView {
-
-    private let titleLabel = NSTextField(labelWithString: "")
-    private let separator = EdgeDockBubbleUI.makeSeparator()
-    private let messageLabel = NSTextField(wrappingLabelWithString: "")
-
-    init(title: String, message: String) {
-        super.init(frame: .zero)
-        wantsLayer = true
-        clipsToBounds = true
-
-        titleLabel.stringValue = title
-        titleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
-        titleLabel.textColor = .labelColor
-
-        messageLabel.stringValue = message
-        messageLabel.font = .systemFont(ofSize: 12)
-        messageLabel.textColor = .secondaryLabelColor
-        messageLabel.alignment = .center
-
-        let stack = NSStackView(views: [titleLabel, separator, messageLabel])
-            .with(orientation: .vertical)
-            .with(alignment: .leading)
-            .with(spacing: 10)
-            .with(insets: NSEdgeInsets(top: 14, left: 16, bottom: 18, right: 16))
-
-        addSubview(stack)
-        stack.edges(equalTo: self)
-        separator.width(equalTo: stack.widthAnchor, constant: -32)
-        messageLabel.width(equalTo: stack.widthAnchor, constant: -32)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-
-    override func viewDidChangeEffectiveAppearance() {
-        super.viewDidChangeEffectiveAppearance()
-        effectiveAppearance.performAsCurrentDrawingAppearance {
-            let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            EdgeDockBubbleUI.applySeparatorColor(separator, isDark: isDark)
-        }
-    }
-
-    func preferredContentHeight(maxHeight: CGFloat) -> CGFloat {
-        EdgeDockBubbleUI.preferredContentHeight(for: self, maxHeight: maxHeight)
+        inboxView.isHidden = currentKind != .inbox
     }
 }
