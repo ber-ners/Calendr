@@ -1,0 +1,86 @@
+name: Margin CI
+
+on:
+  push:
+    branches: [ master ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-automation:
+    name: Engineering lint & release automation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Determine commit range
+        id: range
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            RANGE="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+          else
+            BEFORE="${{ github.event.before }}"
+            case "$BEFORE" in
+              ""|0000000000000000000000000000000000000000)
+                RANGE="HEAD~5..HEAD"
+                ;;
+              *)
+                RANGE="$BEFORE..HEAD"
+                ;;
+            esac
+          fi
+          echo "range=$RANGE" >> "$GITHUB_OUTPUT"
+
+      - name: Lint commits, hooks and Margin modules
+        run: bash utils/ci-lint.sh --commit-range "${{ steps.range.outputs.range }}"
+
+      - name: Test release automation
+        run: bash utils/test-release-automation.sh
+
+  build-and-test:
+    name: Build, test & assemble (macOS)
+    runs-on: macos-15
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Restore file mtimes
+        run: python3 .github/workflows/restore-mtimes.py
+
+      - name: Cache SPM
+        uses: actions/cache@v6
+        with:
+          path: .build
+          key: ${{ runner.os }}-spm-${{ hashFiles('Package.resolved') }}-${{ github.event.pull_request.base.sha || github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-spm-${{ hashFiles('Package.resolved') }}-
+
+      - name: Check assemble.env is current
+        run: |
+          ./assemble.sh env
+          git diff --exit-code -- assemble.env
+
+      - name: Unit tests
+        run: |
+          set -o pipefail
+          if command -v xcbeautify >/dev/null 2>&1; then
+            swift test --disable-xctest | xcbeautify --renderer github-actions
+          else
+            swift test --disable-xctest
+          fi
+
+      - name: Assemble debug app
+        run: ./assemble.sh debug
+
+      - name: Verify code signature
+        run: codesign --verify --deep --strict .build/Calendr.app

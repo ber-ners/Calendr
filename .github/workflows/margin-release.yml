@@ -1,0 +1,94 @@
+name: Margin Release
+
+on:
+  push:
+    tags: [ 'margin-v*' ]
+  workflow_dispatch:
+    inputs:
+      version_override:
+        description: "Explicit X.Y.Z version (leave empty to compute from commits)"
+        required: false
+        type: string
+      dry_run:
+        description: "Build and upload artifacts but skip creating the GitHub Release"
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Test, compute version, package & publish
+    runs-on: macos-15
+    steps:
+      - name: Checkout full history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Restore file mtimes
+        run: python3 .github/workflows/restore-mtimes.py
+
+      - name: Cache SPM
+        uses: actions/cache@v6
+        with:
+          path: .build
+          key: ${{ runner.os }}-spm-${{ hashFiles('Package.resolved') }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-spm-${{ hashFiles('Package.resolved') }}-
+
+      - name: Unit tests
+        run: swift test --disable-xctest
+
+      - name: Compute release version
+        id: version
+        run: |
+          OVERRIDE="${{ inputs.version_override }}"
+          if [ -n "$OVERRIDE" ]; then
+            VERSION="$OVERRIDE"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            VERSION="${{ github.ref_name }}"
+            VERSION="${VERSION#margin-v}"
+          else
+            VERSION=$(bash utils/semver-next.sh --format env | awk -F= '$1 == "NEXT_VERSION" { print $2; exit }')
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=margin-v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Release version: $VERSION"
+
+      - name: Generate release notes
+        run: |
+          bash utils/generate-changelog.sh \
+            --version "${{ steps.version.outputs.version }}" \
+            --date "$(date -u +%F)" \
+            --stdout > release-notes.md
+          cat release-notes.md
+
+      - name: Build and package release
+        run: |
+          bash utils/package-release.sh \
+            --version "${{ steps.version.outputs.version }}" \
+            --output-dir .build/release
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: margin-release-${{ steps.version.outputs.version }}
+          path: .build/release/*
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Margin ${{ steps.version.outputs.version }}
+          body_path: release-notes.md
+          files: .build/release/*
+          fail_on_unmatched_files: true
