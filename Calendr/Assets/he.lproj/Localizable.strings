@@ -1,0 +1,211 @@
+/*
+  Localizable.strings
+  Calendr
+
+  Created by Chaim-Chv on 27/05/2025
+*/
+
+"quit" = "יציאה";
+"search" = "חיפוש";
+
+"access_required.calendars" = "ממתין להרשאת 'גישה מלאה' ללוחות שנה";
+"access_required.reminders" = "ממתין להרשאת גישה לתזכורות";
+"access_required.open_settings" = "פתיחת הגדרות";
+"access_required.cancel" = "ביטול";
+
+"auto_update.check_for_updates" = "בדוק עדכונים";
+//"auto_update.check_automatically" = "Automatically check for updates";
+"auto_update.fetching_releases" = "מקבל עדכונים";
+"auto_update.new_version" = "גרסה חדשה זמינה: %@";
+"auto_update.updated_to" = "עודכן לגרסה %@";
+"auto_update.downloading" = "מוריד גרסה %@";
+"auto_update.install" = "התקנה";
+"auto_update.replace.message" = "יש לאשר את מיקום האפליקציה כך שתהיה לנו הרשאה להחליף אותה";
+"auto_update.replace.error" = "אין לשנות את תיקיית ההתקנה";
+
+//"auto_update.failed.latest" = "You have the latest version";
+//"auto_update.failed.incompatible" = "The latest version is incompatible with your macOS";
+"auto_update.failed.check" = "בדיקת עדכון נכשלה";
+"auto_update.failed.download" = "הורדת העדכון נכשלה";
+"auto_update.failed.install" = "התקנת העדכון נכשלה";
+
+"attachments.open.message" = "‏Calendr זקוק להרשאה כדי לגשת לקבצים המצורפים שלך";
+"attachments.open.authorize" = "הענק הרשאה לקבצים מצורפים";
+
+"settings.title" = "הגדרות";
+"settings.tab.general" = "כללי";
+"settings.tab.appearance" = "מראה";
+"settings.tab.calendars" = "לוחות שנה";
+"settings.tab.keyboard" = "קיצורי דרך";
+"settings.tab.about" = "אודות";
+
+"settings.menu_bar" = "שורת התפריטים";
+"settings.menu_bar.auto_launch" = "הפעלה אוטומטית";
+//"settings.menu_bar.launch_agent" = "Relaunch automatically";
+//"settings.menu_bar.launch_agent_tooltip" = "Relaunch the app in case macOS decides to kill it due to low memory or disk space.";
+
+"settings.menu_bar.open_on_hover" = "פתיחה בריחוף עם העכבר";
+
+"settings.menu_bar.show_icon" = "הצג סמל";
+"settings.menu_bar.show_date" = "הצג תאריך";
+//"settings.menu_bar.show_lunar_date" = "Show lunar date";
+"settings.menu_bar.date_format_custom" = "מותאם";
+
+//"settings.menu_bar.background" = "Background";
+//"settings.menu_bar.background.transparent" = "transparent";
+//"settings.menu_bar.background.opaque" = "opaque";
+//"settings.menu_bar.background.outline" = "outline";
+
+"settings.next_event" = "אירוע הבא";
+"settings.next_event.show_next_event" = "הצג אירוע הבא";
+//"settings.next_event.show_next_event_title" = "Show next event title";
+//"settings.next_event.ignore_maybe" = "Ignore \"maybe\" status";
+"settings.next_event.grab_attention" = "הסב תשומת לב כאשר האירוע קרוב";
+"settings.next_event.grab_attention.flashing" = "הבהוב";
+"settings.next_event.grab_attention.sound" = "ניגון צליל";
+//"settings.next_event.grab_attention.start_at_5min" = "Start at 5 min";
+//"settings.next_event.show_full_screen_alert" = "Show full screen alert";
+"settings.next_event.detect_notch" = "מקוצר אם יש Notch";
+
+"settings.calendar" = "לוח שנה";
+"settings.calendar.show_month_outline" = "הצגת מסגרת לחודש";
+"settings.calendar.show_week_numbers" = "הצגת מספרי שבועות";
+//"settings.calendar.show_lunar_calendar" = "Show lunar calendar";
+"settings.calendar.preserve_selected_date" = "שמור תאריך נבחר בהסתרה";
+"settings.calendar.show_declined_events" = "הצגת אירועים שנדחו";
+"settings.calendar.show_declined_events_tooltip" = "עובד רק אם הופעל גם באפליקציית לוח שנה המובנית.";
+"settings.calendar.date_hover_option" = "החזקת ⌥ כדי להציץ תוך כדי ריחוף בתאריכים";
+"settings.calendar.week_count" = "שבועות מוצגים";
+"settings.calendar.calendar_app_view_mode" = "מצב תצוגה באפליקציית לוח שנה";
+"settings.calendar.default_calendar_app" = "ברירת מחדל לאפליקציית לוח שנה";
+//"settings.calendar.preferred_browser" = "Preferred browser";
+//"settings.calendar.holiday_calendar" = "Holiday calendar";
+
+"settings.calendar.event_dots" = "נקודות אירועים";
+"settings.calendar.event_dots.none" = "ללא";
+"settings.calendar.event_dots.single_neutral" = "רגיל";
+"settings.calendar.event_dots.single_highlighted" = "מרובה";
+"settings.calendar.event_dots.multiple" = "מרובים";
+
+"settings.events" = "אירועים";
+"settings.events.show_map" = "הצג מפה ומזג אוויר";
+"settings.events.show_overdue_reminders" = "הצג תזכורות מאוחרות";
+//"settings.events.show_all_day_events" = "Show all-day events";
+"settings.events.show_all_day_details" = "הצג פרטים של אירועי יום שלם";
+"settings.events.show_finished_events" = "הצג אירועים שהסתיימו";
+"settings.events.show_recurrence_indicator" = "הצג מחוון על אירוע מחזורי";
+"settings.events.force_local_time_zone" = "הצג את כל האירועים באזור הזמן המקומי";
+//"settings.events.show_event_list_summary" = "Show event list summary";
+"settings.events.show_future_events" = "הצג אירועים עתידיים";
+//"settings.events.natural_language_input" = "Natural-language input";
+//"settings.events.natural_language_input.universal" = "Universal";
+
+"settings.appearance.transparency" = "שקיפות";
+"settings.appearance.accessibility" = "נגישות";
+
+"settings.keyboard.local_shortcuts.title" = "קיצורי דרך מקומיים";
+"settings.keyboard.local_shortcuts.prev_date" = "תאריך קודם";
+"settings.keyboard.local_shortcuts.next_date" = "תאריך הבא";
+"settings.keyboard.local_shortcuts.prev_week" = "שבוע קודם";
+"settings.keyboard.local_shortcuts.next_week" = "שבוע הבא";
+"settings.keyboard.local_shortcuts.prev_month" = "חודש קודם";
+"settings.keyboard.local_shortcuts.next_month" = "חודש הבא";
+//"settings.keyboard.local_shortcuts.prev_year" = "Previous year";
+//"settings.keyboard.local_shortcuts.next_year" = "Next year";
+"settings.keyboard.local_shortcuts.curr_date" = "תאריך נוכחי";
+"settings.keyboard.local_shortcuts.open_date" = "פתח תאריך נבחר";
+"settings.keyboard.local_shortcuts.pin_calendar" = "הצמד לוח שנה";
+
+"settings.keyboard.global_shortcuts.title" = "קיצורי דרך גלובליים";
+"settings.keyboard.global_shortcuts.open_calendar" = "פתח לוח שנה";
+"settings.keyboard.global_shortcuts.open_next_event" = "פתח אירוע הבא";
+"settings.keyboard.global_shortcuts.open_next_event_options" = "אפשרויות אירוע הבא";
+"settings.keyboard.global_shortcuts.open_next_reminder" = "פתח תזכורת הבאה";
+"settings.keyboard.global_shortcuts.open_next_reminder_options" = "אפשרויות תזכורת הבאה";
+"settings.keyboard.global_shortcuts.join_next_event" = "פתח קישור אירוע הבא";
+
+"formatter.date.today" = "היום";
+"formatter.date.relative.in" = "בעוד %@";
+"formatter.date.relative.ago" = "לפני %@";
+"formatter.date.relative.left" = "‏%@ נותרו";
+
+//"formatter.events.plural" = "%@ events";
+//"formatter.events.singular" = "1 event";
+//"formatter.reminders.plural" = "%@ reminders";
+//"formatter.reminders.singular" = "1 reminder";
+
+"reminder.status.overdue" = "עבר זמן ביצוע";
+
+"reminder.options.button" = "אפשרויות";
+"reminder.options.complete" = "בצע";
+"reminder.options.remind" = "הזכר %@";
+
+"editor.title" = "כותרת";
+"editor.save" = "שמור";
+"editor.confirm.continue" = "המשך עריכה";
+"editor.confirm.discard" = "ביטול כל השינויים";
+
+//"event.editor.headline" = "New Event";
+//"event.editor.start" = "Start";
+//"event.editor.end" = "End";
+//"event.editor.time_zone" = "Time Zone";
+//"event.editor.location" = "Location";
+//"event.editor.url" = "URL";
+//"event.editor.notes" = "Notes";
+
+//"event.editor.alert" = "Alert";
+//"event.editor.alert.default" = "Default";
+//"event.editor.alert.at_time" = "At time of event";
+//"event.editor.alert.5_minutes_before" = "5 minutes before";
+//"event.editor.alert.10_minutes_before" = "10 minutes before";
+//"event.editor.alert.15_minutes_before" = "15 minutes before";
+//"event.editor.alert.30_minutes_before" = "30 minutes before";
+//"event.editor.alert.1_hour_before" = "1 hour before";
+//"event.editor.alert.2_hours_before" = "2 hours before";
+//"event.editor.alert.1_day_before" = "1 day before";
+//"event.editor.alert.2_days_before" = "2 days before";
+
+"reminder.editor.headline" = "תזכורת חדשה";
+
+"map_black_list.headline" = "הסתר מפה אם המיקום מכיל אחת מהמילים האלה";
+"map_black_list.new_item_text" = "פריט חדש";
+
+"event.details.participant.organizer" = "מארגן";
+"event.details.participant.me" = "אני";
+
+"event.all_day" = "כל היום";
+
+"event.status.accepted" = "אושר";
+"event.status.maybe" = "אולי";
+"event.status.declined" = "נדחה";
+"event.status.pending" = "ממתין";
+
+"event.action.open" = "פתח";
+"event.action.join" = "הצטרף";
+"event.action.skip" = "דלג";
+"event.action.accept" = "אשר";
+"event.action.maybe" = "אולי";
+"event.action.decline" = "דחה";
+//"event.action.delete" = "Delete";
+
+//"event.delete.title" = "Delete Event";
+//"event.delete.message" = "Do you want to delete this and all future occurrences of this event, or only the selected occurrence?";
+//"event.delete.single_message" = "Are you sure you want to delete this event?";
+//"event.delete.this_event" = "Delete Only This Event";
+//"event.delete.future_events" = "Delete All Future Events";
+//"event.delete.cancel" = "Cancel";
+
+"event_list.summary.agenda" = "היום";
+
+"tooltips.navigation.prev_month" = "חודש קודם";
+"tooltips.navigation.today" = "היום";
+"tooltips.navigation.next_month" = "חודש הבא";
+
+"tooltips.toolbar.stay_open" = "הישאר פתוח";
+"tooltips.toolbar.create" = "צור";
+//"tooltips.toolbar.invites" = "Invites";
+"tooltips.toolbar.open_calendar" = "פתח לוח שנה";
+"tooltips.toolbar.open_reminders" = "פתח תזכורות";
+"tooltips.toolbar.open_menu" = "פתח תפריט";
+
+"calendars.source.others" = "אחרים";

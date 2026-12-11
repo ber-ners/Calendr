@@ -1,0 +1,211 @@
+/*
+  Localizable.strings
+  Calendr
+
+  Created by Petros Dhespollari on 03/02/2025.
+*/
+
+"quit" = "Έξοδος";
+"search" = "Αναζήτηση";
+
+"access_required.calendars" = "Ημερολόγιο που εκκρεμεί εξουσιοδότηση 'Πλήρης πρόσβαση'";
+"access_required.reminders" = "Υπενθυμίσεις εν αναμονή εξουσιοδότησης";
+"access_required.open_settings" = "Άνοιγμα Ρυθμίσεων";
+"access_required.cancel" = "Ακύρωση";
+
+"auto_update.check_for_updates" = "Έλεγχος για ενημερώσεις";
+//"auto_update.check_automatically" = "Automatically check for updates";
+"auto_update.fetching_releases" = "Λήψη εκδόσεων";
+"auto_update.new_version" = "Νέα διαθέσιμη έκδοση: %@";
+"auto_update.updated_to" = "Ενημερώθηκε στην έκδοση %@";
+"auto_update.downloading" = "Λήψη της έκδοσης %@";
+"auto_update.install" = "Εγκατάσταση";
+"auto_update.replace.message" = "Επιβεβαιώστε τη θέση της εφαρμογής ώστε να έχουμε την άδεια να την αντικαταστήσουμε";
+//"auto_update.replace.error" = "You must not change the installation directory";
+
+//"auto_update.failed.latest" = "You have the latest version";
+//"auto_update.failed.incompatible" = "The latest version is incompatible with your macOS";
+//"auto_update.failed.check" = "Failed to check for update";
+//"auto_update.failed.download" = "Failed to download update";
+//"auto_update.failed.install" = "Failed to install update";
+
+//"attachments.open.message" = "Calendr needs permission to access your attachments";
+//"attachments.open.authorize" = "Authorize access to attachments";
+
+"settings.title" = "Προτιμήσεις";
+"settings.tab.general" = "Γενικά";
+"settings.tab.appearance" = "Εμφάνιση";
+"settings.tab.calendars" = "Ημερολόγια";
+"settings.tab.keyboard" = "Συντομεύσεις";
+"settings.tab.about" = "Πληροφορίες";
+
+"settings.menu_bar" = "Γραμμή μενού";
+"settings.menu_bar.auto_launch" = "Εκκίνηση κατά την είσοδο";
+//"settings.menu_bar.launch_agent" = "Relaunch automatically";
+//"settings.menu_bar.launch_agent_tooltip" = "Relaunch the app in case macOS decides to kill it due to low memory or disk space.";
+
+//"settings.menu_bar.open_on_hover" = "Open on mouse hover";
+
+"settings.menu_bar.show_icon" = "Εμφάνιση εικονιδίου";
+"settings.menu_bar.show_date" = "Εμφάνιση ημερομηνίας";
+//"settings.menu_bar.show_lunar_date" = "Show lunar date";
+"settings.menu_bar.date_format_custom" = "Προσαρμοσμένη";
+
+//"settings.menu_bar.background" = "Background";
+//"settings.menu_bar.background.transparent" = "transparent";
+//"settings.menu_bar.background.opaque" = "opaque";
+//"settings.menu_bar.background.outline" = "outline";
+
+"settings.next_event" = "Επόμενο συμβάν";
+"settings.next_event.show_next_event" = "Εμφάνιση επόμενου συμβάντος";
+//"settings.next_event.show_next_event_title" = "Show next event title";
+//"settings.next_event.ignore_maybe" = "Ignore \"maybe\" status";
+"settings.next_event.grab_attention" = "Τράβηξε την προσοχή όταν το συμβάν είναι κοντά";
+"settings.next_event.grab_attention.flashing" = "Αναβοσβήνει";
+"settings.next_event.grab_attention.sound" = "Αναπαραγωγή ήχου";
+//"settings.next_event.grab_attention.start_at_5min" = "Start at 5 min";
+//"settings.next_event.show_full_screen_alert" = "Show full screen alert";
+"settings.next_event.detect_notch" = "Μείωση αν υπάρχει 'εγκοπή'";
+
+"settings.calendar" = "Ημερολόγιο";
+//"settings.calendar.show_month_outline" = "Show month outline";
+"settings.calendar.show_week_numbers" = "Εμφάνιση αριθμών εβδομάδας";
+//"settings.calendar.show_lunar_calendar" = "Show lunar calendar";
+"settings.calendar.preserve_selected_date" = "Διατήρηση της επιλεγμένης ημερομηνίας κατά την απόκρυψη";
+"settings.calendar.show_declined_events" = "Εμφάνιση απορριφθέντων συμβάντων";
+"settings.calendar.show_declined_events_tooltip" = "Αυτό λειτουργεί μόνο εάν είναι επίσης ενεργοποιημένο στην εγγενή εφαρμογή Ημερολόγιο";
+"settings.calendar.date_hover_option" = "Κρατήστε πατημένο το ⌥ για να κοιτάξετε τις ημερομηνίες που βρίσκονται σε κατάσταση αιώρησης";
+//"settings.calendar.week_count" = "Visible weeks";
+"settings.calendar.calendar_app_view_mode" = "Προβολή εφαρμογής ημερολογίου";
+//"settings.calendar.default_calendar_app" = "Default calendar app";
+//"settings.calendar.preferred_browser" = "Preferred browser";
+//"settings.calendar.holiday_calendar" = "Holiday calendar";
+
+//"settings.calendar.event_dots" = "Event dots";
+//"settings.calendar.event_dots.none" = "none";
+//"settings.calendar.event_dots.single_neutral" = "neutral";
+//"settings.calendar.event_dots.single_highlighted" = "highlighted";
+//"settings.calendar.event_dots.multiple" = "multiple";
+
+"settings.events" = "Εκδηλώσεις";
+"settings.events.show_map" = "Εμφάνιση χάρτη και καιρού";
+"settings.events.show_overdue_reminders" = "Εμφάνιση ληξιπρόθεσμων υπενθυμίσεων";
+//"settings.events.show_all_day_events" = "Show all-day events";
+//"settings.events.show_all_day_details" = "Show all-day events details";
+"settings.events.show_finished_events" = "Εμφάνιση τελειωμένων συμβάντων";
+"settings.events.show_recurrence_indicator" = "Εμφάνιση δείκτη επανάληψης";
+"settings.events.force_local_time_zone" = "Εμφάνιση όλων των συμβάντων στην τοπική ζώνη ώρας";
+//"settings.events.show_event_list_summary" = "Show event list summary";
+//"settings.events.show_future_events" = "Show future events";
+//"settings.events.natural_language_input" = "Natural-language input";
+//"settings.events.natural_language_input.universal" = "Universal";
+
+"settings.appearance.transparency" = "Διαφάνεια";
+"settings.appearance.accessibility" = "Προσβασιμότητα";
+
+"settings.keyboard.local_shortcuts.title" = "Τοπικές συντομεύσεις";
+"settings.keyboard.local_shortcuts.prev_date" = "Προηγούμενη ημερομηνία";
+"settings.keyboard.local_shortcuts.next_date" = "Επόμενη ημερομηνία";
+"settings.keyboard.local_shortcuts.prev_week" = "Προηγούμενη εβδομάδα";
+"settings.keyboard.local_shortcuts.next_week" = "Επόμενη εβδομάδα";
+"settings.keyboard.local_shortcuts.prev_month" = "Προηγούμενος μήνας";
+"settings.keyboard.local_shortcuts.next_month" = "Επόμενος μήνας";
+//"settings.keyboard.local_shortcuts.prev_year" = "Previous year";
+//"settings.keyboard.local_shortcuts.next_year" = "Next year";
+"settings.keyboard.local_shortcuts.curr_date" = "Τρέχουσα ημερομηνία";
+"settings.keyboard.local_shortcuts.open_date" = "Άνοιγμα επιλεγμένης ημερομηνίας";
+"settings.keyboard.local_shortcuts.pin_calendar" = "Pin calendar";
+
+"settings.keyboard.global_shortcuts.title" = "Παγκόσμιες συντομεύσεις";
+"settings.keyboard.global_shortcuts.open_calendar" = "Άνοιγμα ημερολογίου";
+"settings.keyboard.global_shortcuts.open_next_event" = "Άνοιγμα επόμενου συμβάντος";
+"settings.keyboard.global_shortcuts.open_next_event_options" = "Επιλογές επόμενου συμβάντος";
+"settings.keyboard.global_shortcuts.open_next_reminder" = "Άνοιγμα επόμενης υπενθύμισης";
+"settings.keyboard.global_shortcuts.open_next_reminder_options" = "Επιλογές επόμενης υπενθύμισης";
+"settings.keyboard.global_shortcuts.join_next_event" = "Άνοιγμα συνδέσμου επόμενου συμβάντος";
+
+"formatter.date.today" = "Σήμερα";
+"formatter.date.relative.in" = "σε %@";
+"formatter.date.relative.ago" = "%@ πριν";
+"formatter.date.relative.left" = "%@ μείνανε";
+
+//"formatter.events.plural" = "%@ events";
+//"formatter.events.singular" = "1 event";
+//"formatter.reminders.plural" = "%@ reminders";
+//"formatter.reminders.singular" = "1 reminder";
+
+//"reminder.status.overdue" = "Overdue";
+
+"reminder.options.button" = "Επιλογές";
+"reminder.options.complete" = "Ολοκληρώθηκε";
+"reminder.options.remind" = "Υπενθύμιση %@";
+
+"editor.title" = "Title";
+"editor.save" = "Save";
+"editor.confirm.continue" = "Continue editing";
+"editor.confirm.discard" = "Discard all changes";
+
+//"event.editor.headline" = "New Event";
+//"event.editor.start" = "Start";
+//"event.editor.end" = "End";
+//"event.editor.time_zone" = "Time Zone";
+//"event.editor.location" = "Location";
+//"event.editor.url" = "URL";
+//"event.editor.notes" = "Notes";
+
+//"event.editor.alert" = "Alert";
+"event.editor.alert.default" = "Προεπιλογή";
+//"event.editor.alert.at_time" = "At time of event";
+//"event.editor.alert.5_minutes_before" = "5 minutes before";
+//"event.editor.alert.10_minutes_before" = "10 minutes before";
+//"event.editor.alert.15_minutes_before" = "15 minutes before";
+//"event.editor.alert.30_minutes_before" = "30 minutes before";
+//"event.editor.alert.1_hour_before" = "1 hour before";
+//"event.editor.alert.2_hours_before" = "2 hours before";
+//"event.editor.alert.1_day_before" = "1 day before";
+//"event.editor.alert.2_days_before" = "2 days before";
+
+//"reminder.editor.headline" = "New Reminder";
+
+//"map_black_list.headline" = "Hide map if location contains any of these words";
+//"map_black_list.new_item_text" = "New Item";
+
+"event.details.participant.organizer" = "διοργανωτής";
+"event.details.participant.me" = "εγω";
+
+"event.all_day" = "Όλη την ημέρα";
+
+"event.status.accepted" = "Αποδεκτή";
+"event.status.maybe" = "Ίσως";
+"event.status.declined" = "Απορρίφθηκε";
+"event.status.pending" = "Εκκρεμεί";
+
+"event.action.open" = "Άνοιγμα";
+"event.action.join" = "Συμμετοχή";
+"event.action.skip" = "Παράλειψη";
+"event.action.accept" = "Αποδοχή";
+"event.action.maybe" = "Ίσως";
+"event.action.decline" = "Απορρίπτεται";
+//"event.action.delete" = "Delete";
+
+//"event.delete.title" = "Delete Event";
+//"event.delete.message" = "Do you want to delete this and all future occurrences of this event, or only the selected occurrence?";
+//"event.delete.single_message" = "Are you sure you want to delete this event?";
+//"event.delete.this_event" = "Delete Only This Event";
+//"event.delete.future_events" = "Delete All Future Events";
+//"event.delete.cancel" = "Cancel";
+
+"event_list.summary.agenda" = "Σήμερα";
+
+"tooltips.navigation.prev_month" = "Προηγούμενος μήνας";
+"tooltips.navigation.today" = "Σήμερα";
+"tooltips.navigation.next_month" = "Επόμενος μήνας";
+
+"tooltips.toolbar.stay_open" = "Μείνετε ανοιχτοί";
+//"tooltips.toolbar.create" = "Create";
+//"tooltips.toolbar.invites" = "Invites";
+"tooltips.toolbar.open_calendar" = "Άνοιγμα Ημερολογίου";
+"tooltips.toolbar.open_reminders" = "Άνοιγμα Υπενθυμίσεων";
+"tooltips.toolbar.open_menu" = "Άνοιγμα μενού";
+
+"calendars.source.others" = "Άλλοι";

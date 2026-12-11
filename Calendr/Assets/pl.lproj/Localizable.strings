@@ -1,0 +1,211 @@
+/*
+  Localizable.strings
+  Calendr
+
+  Created by thesebas on 23/02/2026.
+*/
+
+"quit" = "Zakończ";
+"search" = "Szukaj";
+
+"access_required.calendars" = "Kalendarz oczekuje na autoryzację 'Pełny dostęp'";
+"access_required.reminders" = "Przypomnienia oczekują na autoryzację";
+"access_required.open_settings" = "Otwórz ustawienia";
+"access_required.cancel" = "Anuluj";
+
+"auto_update.check_for_updates" = "Sprawdź aktualizacje";
+//"auto_update.check_automatically" = "Automatically check for updates";
+"auto_update.fetching_releases" = "Pobieranie wydań";
+"auto_update.new_version" = "Dostępna nowa wersja: %@";
+"auto_update.updated_to" = "Zaktualizowano do wersji %@";
+"auto_update.downloading" = "Pobieranie wersji %@";
+"auto_update.install" = "Zainstaluj";
+"auto_update.replace.message" = "Potwierdź lokalizację aplikacji, abyśmy mogli ją zastąpić";
+"auto_update.replace.error" = "Nie możesz zmieniać katalogu instalacji";
+
+//"auto_update.failed.latest" = "You have the latest version";
+//"auto_update.failed.incompatible" = "The latest version is incompatible with your macOS";
+"auto_update.failed.check" = "Nie udało się sprawdzić aktualizacji";
+"auto_update.failed.download" = "Nie udało się pobrać aktualizacji";
+"auto_update.failed.install" = "Nie udało się zainstalować aktualizacji";
+
+"attachments.open.message" = "Calendr potrzebuje dostępu do Twoich załączników";
+"attachments.open.authorize" = "Udziel dostępu do załączników";
+
+"settings.title" = "Preferencje";
+"settings.tab.general" = "Ogólne";
+"settings.tab.appearance" = "Wygląd";
+"settings.tab.calendars" = "Kalendarze";
+"settings.tab.keyboard" = "Skróty";
+"settings.tab.about" = "Informacje";
+
+"settings.menu_bar" = "Pasek menu";
+"settings.menu_bar.auto_launch" = "Uruchamiaj przy logowaniu";
+//"settings.menu_bar.launch_agent" = "Relaunch automatically";
+//"settings.menu_bar.launch_agent_tooltip" = "Relaunch the app in case macOS decides to kill it due to low memory or disk space.";
+
+"settings.menu_bar.open_on_hover" = "Otwieraj po najechaniu kursorem";
+
+"settings.menu_bar.show_icon" = "Pokaż ikonę";
+"settings.menu_bar.show_date" = "Pokaż datę";
+//"settings.menu_bar.show_lunar_date" = "Show lunar date";
+"settings.menu_bar.date_format_custom" = "Własny";
+
+//"settings.menu_bar.background" = "Background";
+//"settings.menu_bar.background.transparent" = "transparent";
+//"settings.menu_bar.background.opaque" = "opaque";
+//"settings.menu_bar.background.outline" = "outline";
+
+"settings.next_event" = "Następne wydarzenie";
+"settings.next_event.show_next_event" = "Pokaż następne wydarzenie";
+//"settings.next_event.show_next_event_title" = "Show next event title";
+//"settings.next_event.ignore_maybe" = "Ignore \"maybe\" status";
+"settings.next_event.grab_attention" = "Przyciągaj uwagę, gdy wydarzenie się zbliża";
+"settings.next_event.grab_attention.flashing" = "Miganie";
+"settings.next_event.grab_attention.sound" = "Odtwórz dźwięk";
+//"settings.next_event.grab_attention.start_at_5min" = "Start at 5 min";
+//"settings.next_event.show_full_screen_alert" = "Show full screen alert";
+"settings.next_event.detect_notch" = "Skróć, jeśli obecny jest 'notch'";
+
+"settings.calendar" = "Kalendarz";
+"settings.calendar.show_month_outline" = "Pokaż obrys miesiąca";
+"settings.calendar.show_week_numbers" = "Pokaż numery tygodni";
+//"settings.calendar.show_lunar_calendar" = "Show lunar calendar";
+"settings.calendar.preserve_selected_date" = "Zachowaj wybraną datę przy ukrywaniu";
+"settings.calendar.show_declined_events" = "Pokaż odrzucone wydarzenia";
+"settings.calendar.show_declined_events_tooltip" = "Działa tylko wtedy, gdy opcja jest również włączona w natywnej aplikacji Kalendarz.";
+"settings.calendar.date_hover_option" = "Przytrzymaj ⌥, aby podejrzeć daty pod kursorem";
+"settings.calendar.week_count" = "Widoczne tygodnie";
+"settings.calendar.calendar_app_view_mode" = "Widok aplikacji Kalendarz";
+"settings.calendar.default_calendar_app" = "Domyślna aplikacja kalendarza";
+//"settings.calendar.preferred_browser" = "Preferred browser";
+//"settings.calendar.holiday_calendar" = "Holiday calendar";
+
+"settings.calendar.event_dots" = "Kropki wydarzeń";
+"settings.calendar.event_dots.none" = "brak";
+"settings.calendar.event_dots.single_neutral" = "neutralna";
+"settings.calendar.event_dots.single_highlighted" = "wyróżniona";
+"settings.calendar.event_dots.multiple" = "wiele";
+
+"settings.events" = "Wydarzenia";
+"settings.events.show_map" = "Pokaż mapę i pogodę";
+"settings.events.show_overdue_reminders" = "Pokaż zaległe przypomnienia";
+//"settings.events.show_all_day_events" = "Show all-day events";
+"settings.events.show_all_day_details" = "Pokaż szczegóły wydarzeń całodniowych";
+"settings.events.show_finished_events" = "Pokaż zakończone wydarzenia";
+"settings.events.show_recurrence_indicator" = "Pokaż wskaźnik powtarzania";
+"settings.events.force_local_time_zone" = "Pokaż wszystkie wydarzenia w lokalnej strefie czasowej";
+"settings.events.show_event_list_summary" = "Pokaż podsumowanie listy wydarzeń";
+"settings.events.show_future_events" = "Pokaż przyszłe wydarzenia";
+//"settings.events.natural_language_input" = "Natural-language input";
+//"settings.events.natural_language_input.universal" = "Universal";
+
+"settings.appearance.transparency" = "Przezroczystość";
+"settings.appearance.accessibility" = "Dostępność";
+
+"settings.keyboard.local_shortcuts.title" = "Lokalne skróty";
+"settings.keyboard.local_shortcuts.prev_date" = "Poprzednia data";
+"settings.keyboard.local_shortcuts.next_date" = "Następna data";
+"settings.keyboard.local_shortcuts.prev_week" = "Poprzedni tydzień";
+"settings.keyboard.local_shortcuts.next_week" = "Następny tydzień";
+"settings.keyboard.local_shortcuts.prev_month" = "Poprzedni miesiąc";
+"settings.keyboard.local_shortcuts.next_month" = "Następny miesiąc";
+//"settings.keyboard.local_shortcuts.prev_year" = "Previous year";
+//"settings.keyboard.local_shortcuts.next_year" = "Next year";
+"settings.keyboard.local_shortcuts.curr_date" = "Bieżąca data";
+"settings.keyboard.local_shortcuts.open_date" = "Otwórz wybraną datę";
+"settings.keyboard.local_shortcuts.pin_calendar" = "Przypnij kalendarz";
+
+"settings.keyboard.global_shortcuts.title" = "Globalne skróty";
+"settings.keyboard.global_shortcuts.open_calendar" = "Otwórz kalendarz";
+"settings.keyboard.global_shortcuts.open_next_event" = "Otwórz następne wydarzenie";
+"settings.keyboard.global_shortcuts.open_next_event_options" = "Opcje następnego wydarzenia";
+"settings.keyboard.global_shortcuts.open_next_reminder" = "Otwórz następne przypomnienie";
+"settings.keyboard.global_shortcuts.open_next_reminder_options" = "Opcje następnego przypomnienia";
+"settings.keyboard.global_shortcuts.join_next_event" = "Otwórz link następnego wydarzenia";
+
+"formatter.date.today" = "Dzisiaj";
+"formatter.date.relative.in" = "za %@";
+"formatter.date.relative.ago" = "%@ temu";
+"formatter.date.relative.left" = "pozostało %@";
+
+//"formatter.events.plural" = "%@ events";
+//"formatter.events.singular" = "1 event";
+//"formatter.reminders.plural" = "%@ reminders";
+//"formatter.reminders.singular" = "1 reminder";
+
+"reminder.status.overdue" = "Po terminie";
+
+"reminder.options.button" = "Opcje";
+"reminder.options.complete" = "Ukończ";
+"reminder.options.remind" = "Przypomnij %@";
+
+"editor.title" = "Tytuł";
+"editor.save" = "Zapisz";
+"editor.confirm.continue" = "Kontynuuj edycję";
+"editor.confirm.discard" = "Odrzuć wszystkie zmiany";
+
+//"event.editor.headline" = "New Event";
+//"event.editor.start" = "Start";
+//"event.editor.end" = "End";
+//"event.editor.time_zone" = "Time Zone";
+//"event.editor.location" = "Location";
+//"event.editor.url" = "URL";
+//"event.editor.notes" = "Notes";
+
+//"event.editor.alert" = "Alert";
+//"event.editor.alert.default" = "Default";
+//"event.editor.alert.at_time" = "At time of event";
+//"event.editor.alert.5_minutes_before" = "5 minutes before";
+//"event.editor.alert.10_minutes_before" = "10 minutes before";
+//"event.editor.alert.15_minutes_before" = "15 minutes before";
+//"event.editor.alert.30_minutes_before" = "30 minutes before";
+//"event.editor.alert.1_hour_before" = "1 hour before";
+//"event.editor.alert.2_hours_before" = "2 hours before";
+//"event.editor.alert.1_day_before" = "1 day before";
+//"event.editor.alert.2_days_before" = "2 days before";
+
+"reminder.editor.headline" = "Nowe przypomnienie";
+
+"map_black_list.headline" = "Ukryj mapę, jeśli lokalizacja zawiera którekolwiek z tych słów";
+"map_black_list.new_item_text" = "Nowy element";
+
+"event.details.participant.organizer" = "organizator";
+"event.details.participant.me" = "ja";
+
+"event.all_day" = "Cały dzień";
+
+"event.status.accepted" = "Zaakceptowane";
+"event.status.maybe" = "Może";
+"event.status.declined" = "Odrzucone";
+"event.status.pending" = "Oczekujące";
+
+"event.action.open" = "Otwórz";
+"event.action.join" = "Dołącz";
+"event.action.skip" = "Pomiń";
+"event.action.accept" = "Akceptuj";
+"event.action.maybe" = "Może";
+"event.action.decline" = "Odrzuć";
+//"event.action.delete" = "Delete";
+
+//"event.delete.title" = "Delete Event";
+//"event.delete.message" = "Do you want to delete this and all future occurrences of this event, or only the selected occurrence?";
+//"event.delete.single_message" = "Are you sure you want to delete this event?";
+//"event.delete.this_event" = "Delete Only This Event";
+//"event.delete.future_events" = "Delete All Future Events";
+//"event.delete.cancel" = "Cancel";
+
+"event_list.summary.agenda" = "Dzisiaj";
+
+"tooltips.navigation.prev_month" = "Poprzedni miesiąc";
+"tooltips.navigation.today" = "Dzisiaj";
+"tooltips.navigation.next_month" = "Następny miesiąc";
+
+"tooltips.toolbar.stay_open" = "Pozostaw otwarte";
+"tooltips.toolbar.create" = "Utwórz";
+//"tooltips.toolbar.invites" = "Invites";
+"tooltips.toolbar.open_calendar" = "Otwórz Kalendarz";
+"tooltips.toolbar.open_reminders" = "Otwórz Przypomnienia";
+"tooltips.toolbar.open_menu" = "Otwórz menu";
+
+"calendars.source.others" = "Inne";

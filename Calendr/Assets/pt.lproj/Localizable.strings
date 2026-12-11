@@ -1,0 +1,211 @@
+/*
+  Localizable.strings
+  Calendr
+
+  Created by Paker on 20/02/2021.
+*/
+
+"quit" = "Sair";
+"search" = "Buscar";
+
+"access_required.calendars" = "Calendário pendente de autorização de 'Acesso total'";
+"access_required.reminders" = "Lembretes pendentes de autorização";
+"access_required.open_settings" = "Abrir Preferências";
+"access_required.cancel" = "Cancelar";
+
+"auto_update.check_for_updates" = "Verificar atualizações";
+"auto_update.check_automatically" = "Verificar atualizações automaticamente";
+"auto_update.fetching_releases" = "Obtendo versões";
+"auto_update.new_version" = "Nova versão disponível: %@";
+"auto_update.updated_to" = "Atualizado para a versão %@";
+"auto_update.downloading" = "Baixando versão %@";
+"auto_update.install" = "Instalar";
+"auto_update.replace.message" = "Confirme a localização do aplicativo para que possamos substituí-lo";
+"auto_update.replace.error" = "Você não deve alterar o diretório de instalação";
+
+"auto_update.failed.latest" = "Você tem a versão mais recente";
+"auto_update.failed.incompatible" = "A versão mais recente é incompatível com o seu macOS";
+"auto_update.failed.check" = "Falha ao verificar atualização";
+"auto_update.failed.download" = "Falha ao baixar atualização";
+"auto_update.failed.install" = "Falha ao instalar atualização";
+
+"attachments.open.message" = "Calendr precisa de permissão para accessar os seus anexos";
+"attachments.open.authorize" = "Autorizar accesso a anexos";
+
+"settings.title" = "Preferências";
+"settings.tab.general" = "Geral";
+"settings.tab.appearance" = "Aparência";
+"settings.tab.calendars" = "Calendários";
+"settings.tab.keyboard" = "Atalhos";
+"settings.tab.about" = "Sobre";
+
+"settings.menu_bar" = "Barra de Menus";
+"settings.menu_bar.auto_launch" = "Iniciar no login";
+"settings.menu_bar.launch_agent" = "Reiniciar automaticamente";
+"settings.menu_bar.launch_agent_tooltip" = "Reinicia o aplicativo caso o macOS decida encerrá-lo devido à falta de memória ou espaço em disco.";
+
+"settings.menu_bar.open_on_hover" = "Abrir ao passar o mouse";
+
+"settings.menu_bar.show_icon" = "Mostrar ícone";
+"settings.menu_bar.show_date" = "Mostrar data";
+"settings.menu_bar.show_lunar_date" = "Mostrar data lunar";
+"settings.menu_bar.date_format_custom" = "Personalizado";
+
+"settings.menu_bar.background" = "Fundo";
+"settings.menu_bar.background.transparent" = "transparente";
+"settings.menu_bar.background.opaque" = "opaco";
+"settings.menu_bar.background.outline" = "contorno";
+
+"settings.next_event" = "Próximo Evento";
+"settings.next_event.show_next_event" = "Mostrar próximo evento";
+"settings.next_event.show_next_event_title" = "Mostrar título do próximo evento";
+"settings.next_event.ignore_maybe" = "Ignorar estado \"talvez\"";
+"settings.next_event.grab_attention" = "Chamar atenção quando o evento estiver próximo";
+"settings.next_event.grab_attention.flashing" = "Piscando";
+"settings.next_event.grab_attention.sound" = "Tocar som";
+"settings.next_event.grab_attention.start_at_5min" = "Começar em 5 min";
+"settings.next_event.show_full_screen_alert" = "Mostrar alerta em tela cheia";
+"settings.next_event.detect_notch" = "Encurtar se 'notch' estiver presente";
+
+"settings.calendar" = "Calendário";
+"settings.calendar.show_month_outline" = "Mostrar contorno do mês";
+"settings.calendar.show_week_numbers" = "Mostrar números das semanas";
+"settings.calendar.show_lunar_calendar" = "Mostrar calendário lunar";
+"settings.calendar.preserve_selected_date" = "Preservar a data selecionada ao ocultar";
+"settings.calendar.show_declined_events" = "Mostrar eventos recusados";
+"settings.calendar.show_declined_events_tooltip" = "Isso só funciona se também estiver ativado no aplicativo Calendário nativo.";
+"settings.calendar.date_hover_option" = "Segure ⌥ para espiar datas sob o cursor";
+"settings.calendar.week_count" = "Semanas visíveis";
+"settings.calendar.calendar_app_view_mode" = "Visualização do app Calendário";
+"settings.calendar.default_calendar_app" = "App de calendário padrão";
+"settings.calendar.preferred_browser" = "Navegador preferido";
+"settings.calendar.holiday_calendar" = "Calendário de feriados";
+
+"settings.calendar.event_dots" = "Indicadores de eventos";
+"settings.calendar.event_dots.none" = "nenhum";
+"settings.calendar.event_dots.single_neutral" = "neutro";
+"settings.calendar.event_dots.single_highlighted" = "destacado";
+"settings.calendar.event_dots.multiple" = "vários";
+
+"settings.events" = "Eventos";
+"settings.events.show_map" = "Mostrar mapa e clima";
+"settings.events.show_overdue_reminders" = "Mostrar lembretes atrasados";
+"settings.events.show_all_day_events" = "Mostrar eventos de dia inteiro";
+"settings.events.show_all_day_details" = "Mostrar detalhes dos eventos de dia inteiro";
+"settings.events.show_finished_events" = "Mostrar eventos terminados";
+"settings.events.show_recurrence_indicator" = "Mostrar indicador de recorrência";
+"settings.events.force_local_time_zone" = "Mostrar todos os eventos no horário local";
+"settings.events.show_event_list_summary" = "Mostrar resumo da lista de eventos";
+"settings.events.show_future_events" = "Mostrar eventos futuros";
+"settings.events.natural_language_input" = "Entrada em linguagem natural";
+"settings.events.natural_language_input.universal" = "Universal";
+
+"settings.appearance.transparency" = "Transparência";
+"settings.appearance.accessibility" = "Acessibilidade";
+
+"settings.keyboard.local_shortcuts.title" = "Atalhos locais";
+"settings.keyboard.local_shortcuts.prev_date" = "Data anterior";
+"settings.keyboard.local_shortcuts.next_date" = "Próxima data";
+"settings.keyboard.local_shortcuts.prev_week" = "Semana anterior";
+"settings.keyboard.local_shortcuts.next_week" = "Próxima semana";
+"settings.keyboard.local_shortcuts.prev_month" = "Mês anterior";
+"settings.keyboard.local_shortcuts.next_month" = "Próximo mês";
+"settings.keyboard.local_shortcuts.prev_year" = "Ano anterior";
+"settings.keyboard.local_shortcuts.next_year" = "Próximo ano";
+"settings.keyboard.local_shortcuts.curr_date" = "Data atual";
+"settings.keyboard.local_shortcuts.open_date" = "Abrir data selecionada";
+"settings.keyboard.local_shortcuts.pin_calendar" = "Fixar calendário";
+
+"settings.keyboard.global_shortcuts.title" = "Atalhos globais";
+"settings.keyboard.global_shortcuts.open_calendar" = "Abrir calendário";
+"settings.keyboard.global_shortcuts.open_next_event" = "Abrir próximo evento";
+"settings.keyboard.global_shortcuts.open_next_event_options" = "Opções do próximo evento";
+"settings.keyboard.global_shortcuts.open_next_reminder" = "Abrir próximo lembrete";
+"settings.keyboard.global_shortcuts.open_next_reminder_options" = "Opções do próximo lembrete";
+"settings.keyboard.global_shortcuts.join_next_event" = "Abrir link do próximo evento";
+
+"formatter.date.today" = "Hoje";
+"formatter.date.relative.in" = "em %@";
+"formatter.date.relative.ago" = "%@ atrás";
+"formatter.date.relative.left" = "%@ rest.";
+
+"formatter.events.plural" = "%@ eventos";
+"formatter.events.singular" = "1 evento";
+"formatter.reminders.plural" = "%@ lembretes";
+"formatter.reminders.singular" = "1 lembrete";
+
+"reminder.status.overdue" = "Atrasado";
+
+"reminder.options.button" = "Opções";
+"reminder.options.complete" = "Concluído";
+"reminder.options.remind" = "Lembrar %@";
+
+"editor.title" = "Título";
+"editor.save" = "Salvar";
+"editor.confirm.continue" = "Continuar editando";
+"editor.confirm.discard" = "Descartar todas as alterações";
+
+"event.editor.headline" = "Novo Evento";
+"event.editor.start" = "Início";
+"event.editor.end" = "Fim";
+"event.editor.time_zone" = "Fuso horário";
+"event.editor.location" = "Local";
+"event.editor.url" = "URL";
+"event.editor.notes" = "Notas";
+
+"event.editor.alert" = "Alerta";
+"event.editor.alert.default" = "Padrão";
+"event.editor.alert.at_time" = "Na hora do evento";
+"event.editor.alert.5_minutes_before" = "5 minutos antes";
+"event.editor.alert.10_minutes_before" = "10 minutos antes";
+"event.editor.alert.15_minutes_before" = "15 minutos antes";
+"event.editor.alert.30_minutes_before" = "30 minutos antes";
+"event.editor.alert.1_hour_before" = "1 hora antes";
+"event.editor.alert.2_hours_before" = "2 horas antes";
+"event.editor.alert.1_day_before" = "1 dia antes";
+"event.editor.alert.2_days_before" = "2 dias antes";
+
+"reminder.editor.headline" = "Novo Lembrete";
+
+"map_black_list.headline" = "Ocultar mapa se o local contiver alguma destas palavras";
+"map_black_list.new_item_text" = "Novo Item";
+
+"event.details.participant.organizer" = "organizador";
+"event.details.participant.me" = "eu";
+
+"event.all_day" = "Dia inteiro";
+
+"event.status.accepted" = "Aceito";
+"event.status.maybe" = "Talvez";
+"event.status.declined" = "Recusado";
+"event.status.pending" = "Pendente";
+
+"event.action.open" = "Abrir";
+"event.action.join" = "Entrar";
+"event.action.skip" = "Pular";
+"event.action.accept" = "Aceitar";
+"event.action.maybe" = "Talvez";
+"event.action.decline" = "Recusar";
+"event.action.delete" = "Excluir";
+
+"event.delete.title" = "Excluir Evento";
+"event.delete.message" = "Deseja excluir esta e todas as ocorrências futuras deste evento, ou apenas a ocorrência selecionada?";
+"event.delete.single_message" = "Tem certeza que deseja excluir este evento?";
+"event.delete.this_event" = "Excluir Apenas Este Evento";
+"event.delete.future_events" = "Excluir Todos os Eventos Futuros";
+"event.delete.cancel" = "Cancelar";
+
+"event_list.summary.agenda" = "Agenda";
+
+"tooltips.navigation.prev_month" = "Mês anterior";
+"tooltips.navigation.today" = "Hoje";
+"tooltips.navigation.next_month" = "Próximo mês";
+
+"tooltips.toolbar.stay_open" = "Permanecer aberto";
+"tooltips.toolbar.create" = "Criar";
+"tooltips.toolbar.invites" = "Convites";
+"tooltips.toolbar.open_calendar" = "Abrir Calendário";
+"tooltips.toolbar.open_reminders" = "Abrir Lembretes";
+"tooltips.toolbar.open_menu" = "Abrir menu";
+
+"calendars.source.others" = "Outros";

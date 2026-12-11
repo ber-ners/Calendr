@@ -1,0 +1,211 @@
+/*
+  Localizable.strings
+  Calendr
+
+  Created by Tomáš Švec on 28/03/2024.
+*/
+
+"quit" = "Ukončiť";
+"search" = "Hľadať";
+
+"access_required.calendars" = "Kalendár potrebuje povoliť 'Plný prístup'";
+"access_required.reminders" = "Pripomienky potrebujú povoliť prístup";
+"access_required.open_settings" = "Otvoriť nastavenia";
+"access_required.cancel" = "Zrušiť";
+
+"auto_update.check_for_updates" = "Skontrolovať aktualizácie";
+//"auto_update.check_automatically" = "Automatically check for updates";
+"auto_update.fetching_releases" = "Kontrola verzií";
+"auto_update.new_version" = "Nová verzia dostupná: %@";
+"auto_update.updated_to" = "Aktualizované na verziu %@";
+"auto_update.downloading" = "Sťahovanie verzie %@";
+"auto_update.install" = "Inštalovať";
+"auto_update.replace.message" = "Potvrď umiestnenie aplikácie pre povolenie ju nahradiť";
+"auto_update.replace.error" = "Nemôžeš zmeniť adresár inštalácie";
+
+//"auto_update.failed.latest" = "You have the latest version";
+//"auto_update.failed.incompatible" = "The latest version is incompatible with your macOS";
+"auto_update.failed.check" = "Kontrola aktualizácie zlyhala";
+"auto_update.failed.download" = "Stiahnutie aktualizácie zlyhalo";
+"auto_update.failed.install" = "Inštalácia aktualizácie zlyhala";
+
+"attachments.open.message" = "Calendr potrebuje povolenie na prístup k tvojim prílohám";
+"attachments.open.authorize" = "Povoliť prístup k prílohám";
+
+"settings.title" = "Nastavenia";
+"settings.tab.general" = "Všeobecné";
+"settings.tab.appearance" = "Vzhľad";
+"settings.tab.calendars" = "Kalendáre";
+"settings.tab.keyboard" = "Skratky";
+"settings.tab.about" = "O aplikácii";
+
+"settings.menu_bar" = "Lišta";
+"settings.menu_bar.auto_launch" = "Spustiť pri štarte";
+//"settings.menu_bar.launch_agent" = "Relaunch automatically";
+//"settings.menu_bar.launch_agent_tooltip" = "Relaunch the app in case macOS decides to kill it due to low memory or disk space.";
+
+"settings.menu_bar.open_on_hover" = "Otvoriť pri prejdení kurzorom";
+
+"settings.menu_bar.show_icon" = "Zobraziť ikonu";
+"settings.menu_bar.show_date" = "Zobraziť dátum";
+//"settings.menu_bar.show_lunar_date" = "Show lunar date";
+"settings.menu_bar.date_format_custom" = "Vlastný";
+
+//"settings.menu_bar.background" = "Background";
+//"settings.menu_bar.background.transparent" = "transparent";
+//"settings.menu_bar.background.opaque" = "opaque";
+//"settings.menu_bar.background.outline" = "outline";
+
+"settings.next_event" = "Ďalšia udalosť";
+"settings.next_event.show_next_event" = "Zobraziť ďalšiu udalosť";
+//"settings.next_event.show_next_event_title" = "Show next event title";
+//"settings.next_event.ignore_maybe" = "Ignore \"maybe\" status";
+"settings.next_event.grab_attention" = "Upútať pozornosť na blížiacu sa udalosť";
+"settings.next_event.grab_attention.flashing" = "Blikaním";
+"settings.next_event.grab_attention.sound" = "Prehrať zvuk";
+//"settings.next_event.grab_attention.start_at_5min" = "Start at 5 min";
+//"settings.next_event.show_full_screen_alert" = "Show full screen alert";
+"settings.next_event.detect_notch" = "Skrátiť, ak je prítomný 'výrez'";
+
+"settings.calendar" = "Kalendár";
+"settings.calendar.show_month_outline" = "Orámovať aktuálny mesiac";
+"settings.calendar.show_week_numbers" = "Zobraziť čísla týždňov";
+//"settings.calendar.show_lunar_calendar" = "Show lunar calendar";
+"settings.calendar.preserve_selected_date" = "Zachovať vybraný dátum pri skrytí";
+"settings.calendar.show_declined_events" = "Zobraziť odmietnuté udalosti";
+"settings.calendar.show_declined_events_tooltip" = "Funguje, len ak je to povolené aj v natívnej aplikácii Kalendár.";
+"settings.calendar.date_hover_option" = "Podržaním ⌥ zobrazíš náhľad dátumov";
+"settings.calendar.week_count" = "Počet zobrazených týždňov";
+"settings.calendar.calendar_app_view_mode" = "Pohľad v kalendári";
+"settings.calendar.default_calendar_app" = "Predvolená apka kalendára";
+//"settings.calendar.preferred_browser" = "Preferred browser";
+//"settings.calendar.holiday_calendar" = "Holiday calendar";
+
+"settings.calendar.event_dots" = "Bodky udalostí";
+"settings.calendar.event_dots.none" = "žiadne";
+"settings.calendar.event_dots.single_neutral" = "neutrálne";
+"settings.calendar.event_dots.single_highlighted" = "zvýraznené";
+"settings.calendar.event_dots.multiple" = "viaceré";
+
+"settings.events" = "Udalosti";
+"settings.events.show_map" = "Zobraziť mapu a počasie";
+"settings.events.show_overdue_reminders" = "Zobraziť pripomienky po termíne";
+//"settings.events.show_all_day_events" = "Show all-day events";
+"settings.events.show_all_day_details" = "Zobraziť podrobnosti celodenných udalostí";
+"settings.events.show_finished_events" = "Zobraziť ukončené udalosti";
+"settings.events.show_recurrence_indicator" = "Zobraziť indikátor opakovania";
+"settings.events.force_local_time_zone" = "Zobraziť všetky udalosti v miestnom čase";
+"settings.events.show_event_list_summary" = "Zobraziť súhrn zoznamu udalostí";
+"settings.events.show_future_events" = "Zobraziť budúce udalosti";
+//"settings.events.natural_language_input" = "Natural-language input";
+//"settings.events.natural_language_input.universal" = "Universal";
+
+"settings.appearance.transparency" = "Priehľadnosť";
+"settings.appearance.accessibility" = "Prístupnosť";
+
+"settings.keyboard.local_shortcuts.title" = "Lokálne skratky";
+"settings.keyboard.local_shortcuts.prev_date" = "Predchádzajúci dátum";
+"settings.keyboard.local_shortcuts.next_date" = "Nasledujúci dátum";
+"settings.keyboard.local_shortcuts.prev_week" = "Predchádzajúci týždeň";
+"settings.keyboard.local_shortcuts.next_week" = "Nasledujúci týždeň";
+"settings.keyboard.local_shortcuts.prev_month" = "Predchádzajúci mesiac";
+"settings.keyboard.local_shortcuts.next_month" = "Nasledujúci mesiac";
+//"settings.keyboard.local_shortcuts.prev_year" = "Previous year";
+//"settings.keyboard.local_shortcuts.next_year" = "Next year";
+"settings.keyboard.local_shortcuts.curr_date" = "Aktuálny dátum";
+"settings.keyboard.local_shortcuts.open_date" = "Otvoriť vybraný dátum";
+"settings.keyboard.local_shortcuts.pin_calendar" = "Pripnúť kalendár";
+
+"settings.keyboard.global_shortcuts.title" = "Globálne skratky";
+"settings.keyboard.global_shortcuts.open_calendar" = "Otvoriť kalendár";
+"settings.keyboard.global_shortcuts.open_next_event" = "Otvoriť ďalšiu udalosť";
+"settings.keyboard.global_shortcuts.open_next_event_options" = "Možnosti ďalšej udalosti";
+"settings.keyboard.global_shortcuts.open_next_reminder" = "Otvoriť ďalšiu pripomienku";
+"settings.keyboard.global_shortcuts.open_next_reminder_options" = "Možnosti ďalšej pripomienky";
+"settings.keyboard.global_shortcuts.join_next_event" = "Otvoriť odkaz ďalšej udalosti";
+
+"formatter.date.today" = "Dnes";
+"formatter.date.relative.in" = "za %@";
+"formatter.date.relative.ago" = "pred %@";
+"formatter.date.relative.left" = "zostáva %@";
+
+//"formatter.events.plural" = "%@ events";
+//"formatter.events.singular" = "1 event";
+//"formatter.reminders.plural" = "%@ reminders";
+//"formatter.reminders.singular" = "1 reminder";
+
+"reminder.status.overdue" = "Po termíne";
+
+"reminder.options.button" = "Možnosti";
+"reminder.options.complete" = "Dokončiť";
+"reminder.options.remind" = "Pripomenúť %@";
+
+"editor.title" = "Názov";
+"editor.save" = "Uložiť";
+"editor.confirm.continue" = "Pokračovať v úprave";
+"editor.confirm.discard" = "Zahodiť všetky zmeny";
+
+//"event.editor.headline" = "New Event";
+//"event.editor.start" = "Start";
+//"event.editor.end" = "End";
+//"event.editor.time_zone" = "Time Zone";
+//"event.editor.location" = "Location";
+//"event.editor.url" = "URL";
+//"event.editor.notes" = "Notes";
+
+//"event.editor.alert" = "Alert";
+//"event.editor.alert.default" = "Default";
+//"event.editor.alert.at_time" = "At time of event";
+//"event.editor.alert.5_minutes_before" = "5 minutes before";
+//"event.editor.alert.10_minutes_before" = "10 minutes before";
+//"event.editor.alert.15_minutes_before" = "15 minutes before";
+//"event.editor.alert.30_minutes_before" = "30 minutes before";
+//"event.editor.alert.1_hour_before" = "1 hour before";
+//"event.editor.alert.2_hours_before" = "2 hours before";
+//"event.editor.alert.1_day_before" = "1 day before";
+//"event.editor.alert.2_days_before" = "2 days before";
+
+"reminder.editor.headline" = "Nová pripomienka";
+
+"map_black_list.headline" = "Skryť mapu, ak lokalita obsahuje niektoré z týchto slov";
+"map_black_list.new_item_text" = "Nová položka";
+
+"event.details.participant.organizer" = "organizátor";
+"event.details.participant.me" = "ja";
+
+"event.all_day" = "Celý deň";
+
+"event.status.accepted" = "Prijaté";
+"event.status.maybe" = "Možno";
+"event.status.declined" = "Odmietnuté";
+"event.status.pending" = "Čakajúce";
+
+"event.action.open" = "Otvoriť";
+"event.action.join" = "Pripojiť sa";
+"event.action.skip" = "Preskočiť";
+"event.action.accept" = "Prijať";
+"event.action.maybe" = "Možno";
+"event.action.decline" = "Odmietnuť";
+//"event.action.delete" = "Delete";
+
+//"event.delete.title" = "Delete Event";
+//"event.delete.message" = "Do you want to delete this and all future occurrences of this event, or only the selected occurrence?";
+//"event.delete.single_message" = "Are you sure you want to delete this event?";
+//"event.delete.this_event" = "Delete Only This Event";
+//"event.delete.future_events" = "Delete All Future Events";
+//"event.delete.cancel" = "Cancel";
+
+"event_list.summary.agenda" = "Dnes";
+
+"tooltips.navigation.prev_month" = "Predchádzajúci mesiac";
+"tooltips.navigation.today" = "Dnes";
+"tooltips.navigation.next_month" = "Nasledujúci mesiac";
+
+"tooltips.toolbar.stay_open" = "Ponechať otvorené";
+"tooltips.toolbar.create" = "Vytvoriť";
+//"tooltips.toolbar.invites" = "Invites";
+"tooltips.toolbar.open_calendar" = "Otvoriť Kalendár";
+"tooltips.toolbar.open_reminders" = "Otvoriť Pripomienky";
+"tooltips.toolbar.open_menu" = "Otvoriť menu";
+
+"calendars.source.others" = "Ostatné";

@@ -1,0 +1,211 @@
+/*
+  Localizable.strings
+  Calendr
+
+  Created by Jerry on 29/04/2023.
+*/
+
+"quit" = "退出";
+"search" = "搜索";
+
+"access_required.calendars" = "Calendar 正在等待'完全访问权限'授权";
+"access_required.reminders" = "提醒事项待授权";
+"access_required.open_settings" = "打开设置";
+"access_required.cancel" = "取消";
+
+"auto_update.check_for_updates" = "检查更新";
+//"auto_update.check_automatically" = "Automatically check for updates";
+"auto_update.fetching_releases" = "获取更新中";
+"auto_update.new_version" = "有新版本可用：%@";
+"auto_update.updated_to" = "升级版本到 %@";
+"auto_update.downloading" = "下载版本 %@";
+"auto_update.install" = "安装";
+"auto_update.replace.message" = "请确认应用程序的位置，以便获得权限来替换。";
+"auto_update.replace.error" = "请勿更改安装目录。";
+
+//"auto_update.failed.latest" = "You have the latest version";
+//"auto_update.failed.incompatible" = "The latest version is incompatible with your macOS";
+"auto_update.failed.check" = "检查更新失败";
+"auto_update.failed.download" = "下载更新失败";
+"auto_update.failed.install" = "安装更新失败";
+
+"attachments.open.message" = "Calendr 需要权限才能访问您的附件";
+"attachments.open.authorize" = "授权以访问附件";
+
+"settings.title" = "设置";
+"settings.tab.general" = "通用";
+"settings.tab.appearance" = "外观";
+"settings.tab.calendars" = "日历";
+"settings.tab.keyboard" = "快捷方式";
+"settings.tab.about" = "关于";
+
+"settings.menu_bar" = "菜单栏";
+"settings.menu_bar.auto_launch" = "登录时打开";
+//"settings.menu_bar.launch_agent" = "Relaunch automatically";
+//"settings.menu_bar.launch_agent_tooltip" = "Relaunch the app in case macOS decides to kill it due to low memory or disk space.";
+
+"settings.menu_bar.open_on_hover" = "当鼠标悬停时打开";
+
+"settings.menu_bar.show_icon" = "显示图标";
+"settings.menu_bar.show_date" = "显示日期";
+"settings.menu_bar.show_lunar_date" = "显示农历日期";
+"settings.menu_bar.date_format_custom" = "自定义";
+
+//"settings.menu_bar.background" = "Background";
+//"settings.menu_bar.background.transparent" = "transparent";
+//"settings.menu_bar.background.opaque" = "opaque";
+//"settings.menu_bar.background.outline" = "outline";
+
+"settings.next_event" = "下一个日程";
+"settings.next_event.show_next_event" = "显示下一个日程";
+//"settings.next_event.show_next_event_title" = "Show next event title";
+//"settings.next_event.ignore_maybe" = "Ignore \"maybe\" status";
+"settings.next_event.grab_attention" = "在日程临近时吸引注意";
+"settings.next_event.grab_attention.flashing" = "闪烁";
+"settings.next_event.grab_attention.sound" = "播放声音";
+//"settings.next_event.grab_attention.start_at_5min" = "Start at 5 min";
+//"settings.next_event.show_full_screen_alert" = "Show full screen alert";
+"settings.next_event.detect_notch" = "为屏幕“刘海”缩短长度";
+
+"settings.calendar" = "日历";
+"settings.calendar.show_month_outline" = "显示月份轮廓";
+"settings.calendar.show_week_numbers" = "显示周数";
+"settings.calendar.show_lunar_calendar" = "显示农历";
+"settings.calendar.preserve_selected_date" = "隐藏时保留所选日期";
+"settings.calendar.show_declined_events" = "显示拒绝的日程";
+"settings.calendar.show_declined_events_tooltip" = "此功能需在原生日历应用中同样启用。";
+"settings.calendar.date_hover_option" = "按住 ⌥ 键预览悬停日期详情";
+"settings.calendar.week_count" = "可见周数";
+"settings.calendar.calendar_app_view_mode" = "日历应用展示模式";
+"settings.calendar.default_calendar_app" = "默认日历应用";
+//"settings.calendar.preferred_browser" = "Preferred browser";
+//"settings.calendar.holiday_calendar" = "Holiday calendar";
+
+"settings.calendar.event_dots" = "日程标记";
+"settings.calendar.event_dots.none" = "不显示";
+"settings.calendar.event_dots.single_neutral" = "单点普通";
+"settings.calendar.event_dots.single_highlighted" = "单点高亮";
+"settings.calendar.event_dots.multiple" = "多点标记";
+
+"settings.events" = "日程";
+"settings.events.show_map" = "展示地图和天气";
+"settings.events.show_overdue_reminders" = "展示逾期日程";
+//"settings.events.show_all_day_events" = "Show all-day events";
+"settings.events.show_all_day_details" = "展示全天日程的详细信息";
+"settings.events.show_finished_events" = "展示已完成日程";
+"settings.events.show_recurrence_indicator" = "展示日程重复标识";
+"settings.events.force_local_time_zone" = "以本地时区显示所有事件";
+//"settings.events.show_event_list_summary" = "Show event list summary";
+"settings.events.show_future_events" = "展示未来事件";
+//"settings.events.natural_language_input" = "Natural-language input";
+//"settings.events.natural_language_input.universal" = "Universal";
+
+"settings.appearance.transparency" = "透明度";
+"settings.appearance.accessibility" = "无障碍";
+
+"settings.keyboard.local_shortcuts.title" = "本地快捷键";
+"settings.keyboard.local_shortcuts.prev_date" = "前一天";
+"settings.keyboard.local_shortcuts.next_date" = "后一天";
+"settings.keyboard.local_shortcuts.prev_week" = "前一周";
+"settings.keyboard.local_shortcuts.next_week" = "后一周";
+"settings.keyboard.local_shortcuts.prev_month" = "前一个月";
+"settings.keyboard.local_shortcuts.next_month" = "后一个月";
+//"settings.keyboard.local_shortcuts.prev_year" = "Previous year";
+//"settings.keyboard.local_shortcuts.next_year" = "Next year";
+"settings.keyboard.local_shortcuts.curr_date" = "当前日期";
+"settings.keyboard.local_shortcuts.open_date" = "打开选定日期";
+"settings.keyboard.local_shortcuts.pin_calendar" = "固定日历";
+
+"settings.keyboard.global_shortcuts.title" = "全局快捷键";
+"settings.keyboard.global_shortcuts.open_calendar" = "打开日历";
+"settings.keyboard.global_shortcuts.open_next_event" = "打开下一个事件";
+"settings.keyboard.global_shortcuts.open_next_event_options" = "下一个事件选项";
+"settings.keyboard.global_shortcuts.open_next_reminder" = "打开下一个提醒";
+"settings.keyboard.global_shortcuts.open_next_reminder_options" = "下一个提醒选项";
+"settings.keyboard.global_shortcuts.join_next_event" = "打开下一个事件链接";
+
+"formatter.date.today" = "今日";
+"formatter.date.relative.in" = "在 %@ 内";
+"formatter.date.relative.ago" = "%@ 之前";
+"formatter.date.relative.left" = "还剩 %@";
+
+//"formatter.events.plural" = "%@ events";
+//"formatter.events.singular" = "1 event";
+//"formatter.reminders.plural" = "%@ reminders";
+//"formatter.reminders.singular" = "1 reminder";
+
+"reminder.status.overdue" = "逾期";
+
+"reminder.options.button" = "选项";
+"reminder.options.complete" = "完成";
+"reminder.options.remind" = "%@提醒";
+
+"editor.title" = "标题";
+"editor.save" = "保存";
+"editor.confirm.continue" = "继续编辑";
+"editor.confirm.discard" = "放弃所有更改";
+
+//"event.editor.headline" = "New Event";
+//"event.editor.start" = "Start";
+//"event.editor.end" = "End";
+//"event.editor.time_zone" = "Time Zone";
+//"event.editor.location" = "Location";
+//"event.editor.url" = "URL";
+//"event.editor.notes" = "Notes";
+
+//"event.editor.alert" = "Alert";
+//"event.editor.alert.default" = "Default";
+//"event.editor.alert.at_time" = "At time of event";
+//"event.editor.alert.5_minutes_before" = "5 minutes before";
+//"event.editor.alert.10_minutes_before" = "10 minutes before";
+//"event.editor.alert.15_minutes_before" = "15 minutes before";
+//"event.editor.alert.30_minutes_before" = "30 minutes before";
+//"event.editor.alert.1_hour_before" = "1 hour before";
+//"event.editor.alert.2_hours_before" = "2 hours before";
+//"event.editor.alert.1_day_before" = "1 day before";
+//"event.editor.alert.2_days_before" = "2 days before";
+
+"reminder.editor.headline" = "新的提醒事项";
+
+"map_black_list.headline" = "当地点包含以下词语时不显示地图";
+"map_black_list.new_item_text" = "新增项";
+
+"event.details.participant.organizer" = "发起人";
+"event.details.participant.me" = "我";
+
+"event.all_day" = "全天";
+
+"event.status.accepted" = "已接受";
+"event.status.maybe" = "也许";
+"event.status.declined" = "已拒绝";
+"event.status.pending" = "等待中";
+
+"event.action.open" = "打开";
+"event.action.join" = "加入";
+"event.action.skip" = "跳过";
+"event.action.accept" = "接受";
+"event.action.maybe" = "也许";
+"event.action.decline" = "拒绝";
+//"event.action.delete" = "Delete";
+
+//"event.delete.title" = "Delete Event";
+//"event.delete.message" = "Do you want to delete this and all future occurrences of this event, or only the selected occurrence?";
+//"event.delete.single_message" = "Are you sure you want to delete this event?";
+//"event.delete.this_event" = "Delete Only This Event";
+//"event.delete.future_events" = "Delete All Future Events";
+//"event.delete.cancel" = "Cancel";
+
+"event_list.summary.agenda" = "今日";
+
+"tooltips.navigation.prev_month" = "上个月";
+"tooltips.navigation.today" = "今天";
+"tooltips.navigation.next_month" = "下个月";
+
+"tooltips.toolbar.stay_open" = "保持打开";
+"tooltips.toolbar.create" = "创建";
+//"tooltips.toolbar.invites" = "Invites";
+"tooltips.toolbar.open_calendar" = "打开日历";
+"tooltips.toolbar.open_reminders" = "打开提醒";
+"tooltips.toolbar.open_menu" = "打开菜单";
+
+"calendars.source.others" = "其他";

@@ -1,0 +1,211 @@
+/*
+  Localizable.strings
+  Calendr
+
+  Created by NIWA Yuichiro on 16/01/2025.
+*/
+
+"quit" = "終了";
+"search" = "検索";
+
+"access_required.calendars" = "カレンダーへのフルアクセスが必要です";
+"access_required.reminders" = "リマインダーへのフルアクセスが必要です";
+"access_required.open_settings" = "設定を開く";
+"access_required.cancel" = "キャンセル";
+
+"auto_update.check_for_updates" = "更新を確認";
+"auto_update.check_automatically" = "自動的に更新を確認";
+"auto_update.fetching_releases" = "更新を確認中";
+"auto_update.new_version" = "バージョン %@ が利用可能です";
+"auto_update.updated_to" = "バージョン %@ に更新されました";
+"auto_update.downloading" = "バージョン %@ をダウンロード中";
+"auto_update.install" = "インストール";
+"auto_update.replace.message" = "アプリのインストール先を確認してください。\n古いバージョンと同じ場所を選ぶと、新しいバージョンのアプリに置き換えられます。";
+"auto_update.replace.error" = "インストール先を変更しないでください";
+
+//"auto_update.failed.latest" = "You have the latest version";
+//"auto_update.failed.incompatible" = "The latest version is incompatible with your macOS";
+"auto_update.failed.check" = "更新データの取得に失敗しました";
+"auto_update.failed.download" = "更新データのダウンロードに失敗しました";
+"auto_update.failed.install" = "更新データのインストールに失敗しました";
+
+"attachments.open.message" = "Calendrが添付ファイルを開く許可が必要です";
+"attachments.open.authorize" = "添付ファイルへのアクセスを許可";
+
+"settings.title" = "設定";
+"settings.tab.general" = "一般";
+"settings.tab.appearance" = "外観";
+"settings.tab.calendars" = "カレンダー";
+"settings.tab.keyboard" = "ショートカット";
+"settings.tab.about" = "このアプリについて";
+
+"settings.menu_bar" = "メニューバー";
+"settings.menu_bar.auto_launch" = "ログイン時に起動";
+"settings.menu_bar.launch_agent" = "自動的にアプリを再起動";
+"settings.menu_bar.launch_agent_tooltip" = "メモリ不足やディスク容量不足を理由にmacOSがアプリを強制終了した場合、アプリを再起動します。";
+
+"settings.menu_bar.open_on_hover" = "マウスホバーで開く";
+
+"settings.menu_bar.show_icon" = "アイコンを表示";
+"settings.menu_bar.show_date" = "日付を表示";
+"settings.menu_bar.show_lunar_date" = "中国旧暦の日付を表示";
+"settings.menu_bar.date_format_custom" = "カスタム";
+
+"settings.menu_bar.background" = "背景";
+"settings.menu_bar.background.transparent" = "透明";
+"settings.menu_bar.background.opaque" = "塗りつぶし";
+"settings.menu_bar.background.outline" = "枠線";
+
+"settings.next_event" = "次の予定";
+"settings.next_event.show_next_event" = "次の予定をメニューバーに表示";
+"settings.next_event.show_next_event_title" = "次の予定のタイトルを表示";
+//"settings.next_event.ignore_maybe" = "Ignore \"maybe\" status";
+"settings.next_event.grab_attention" = "予定が近づいたら";
+"settings.next_event.grab_attention.flashing" = "点滅させる";
+"settings.next_event.grab_attention.sound" = "音を鳴らす";
+"settings.next_event.grab_attention.start_at_5min" = "5分前から通知";
+"settings.next_event.show_full_screen_alert" = "フルスクリーンの通知を表示";
+"settings.next_event.detect_notch" = "ノッチがある場合に短くする";
+
+"settings.calendar" = "カレンダー";
+"settings.calendar.show_month_outline" = "枠線を表示";
+"settings.calendar.show_week_numbers" = "週番号を表示";
+"settings.calendar.show_lunar_calendar" = "中国旧暦を表示";
+"settings.calendar.preserve_selected_date" = "選択した日付を保持";
+"settings.calendar.show_declined_events" = "辞退した予定を表示";
+"settings.calendar.show_declined_events_tooltip" = "ネイティブのカレンダーアプリでもこの設定が有効になっている必要があります。";
+"settings.calendar.date_hover_option" = "⌥キーを押しながらホバーで予定を表示";
+"settings.calendar.week_count" = "表示する週の数";
+"settings.calendar.calendar_app_view_mode" = "カレンダーの表示";
+"settings.calendar.default_calendar_app" = "使用するカレンダーアプリ";
+"settings.calendar.preferred_browser" = "使用するブラウザ";
+"settings.calendar.holiday_calendar" = "祝日として表示";
+
+"settings.calendar.event_dots" = "予定のドット";
+"settings.calendar.event_dots.none" = "なし";
+"settings.calendar.event_dots.single_neutral" = "ナチュラル";
+"settings.calendar.event_dots.single_highlighted" = "ハイライト";
+"settings.calendar.event_dots.multiple" = "カラフル";
+
+"settings.events" = "予定";
+"settings.events.show_map" = "地図と天気を表示";
+"settings.events.show_overdue_reminders" = "期限が過ぎたリマインダーを表示";
+"settings.events.show_all_day_events" = "終日の予定を表示";
+"settings.events.show_all_day_details" = "終日の予定の詳細を表示";
+"settings.events.show_finished_events" = "終了した予定を表示";
+"settings.events.show_recurrence_indicator" = "繰り返しの予定にマークを表示";
+"settings.events.force_local_time_zone" = "すべての予定を端末のタイムゾーンで表示";
+"settings.events.show_event_list_summary" = "件数の概要を表示";
+"settings.events.show_future_events" = "未来の予定を表示";
+"settings.events.natural_language_input" = "自然言語による入力";
+//"settings.events.natural_language_input.universal" = "Universal";
+
+"settings.appearance.transparency" = "透明度";
+"settings.appearance.accessibility" = "アクセシビリティ";
+
+"settings.keyboard.local_shortcuts.title" = "アプリ内ショートカット";
+"settings.keyboard.local_shortcuts.prev_date" = "前日";
+"settings.keyboard.local_shortcuts.next_date" = "翌日";
+"settings.keyboard.local_shortcuts.prev_week" = "前の週";
+"settings.keyboard.local_shortcuts.next_week" = "次の週";
+"settings.keyboard.local_shortcuts.prev_month" = "前の月";
+"settings.keyboard.local_shortcuts.next_month" = "次の月";
+//"settings.keyboard.local_shortcuts.prev_year" = "Previous year";
+//"settings.keyboard.local_shortcuts.next_year" = "Next year";
+"settings.keyboard.local_shortcuts.curr_date" = "今日";
+"settings.keyboard.local_shortcuts.open_date" = "選択した日付をカレンダーで開く";
+"settings.keyboard.local_shortcuts.pin_calendar" = "前面に固定";
+
+"settings.keyboard.global_shortcuts.title" = "グローバルショートカット";
+"settings.keyboard.global_shortcuts.open_calendar" = "カレンダーを展開";
+"settings.keyboard.global_shortcuts.open_next_event" = "次の予定を展開";
+"settings.keyboard.global_shortcuts.open_next_event_options" = "次の予定のオプションを表示";
+"settings.keyboard.global_shortcuts.open_next_reminder" = "次のリマインダーを展開";
+"settings.keyboard.global_shortcuts.open_next_reminder_options" = "次のリマインダーのオプションを表示";
+"settings.keyboard.global_shortcuts.join_next_event" = "次の予定のリンクを展開";
+
+"formatter.date.today" = "今日";
+"formatter.date.relative.in" = "%@後";
+"formatter.date.relative.ago" = "%@前";
+"formatter.date.relative.left" = "残り%@";
+
+"formatter.events.plural" = "%@件の予定";
+"formatter.events.singular" = "1件の予定";
+"formatter.reminders.plural" = "%@件のリマインダー";
+"formatter.reminders.singular" = "1件のリマインダー";
+
+"reminder.status.overdue" = "期限超過";
+
+"reminder.options.button" = "オプション";
+"reminder.options.complete" = "完了";
+"reminder.options.remind" = "%@ にリマインド";
+
+"editor.title" = "タイトル";
+"editor.save" = "保存";
+"editor.confirm.continue" = "作成を続ける";
+"editor.confirm.discard" = "変更を破棄";
+
+"event.editor.headline" = "新規予定";
+"event.editor.start" = "開始";
+"event.editor.end" = "終了";
+"event.editor.time_zone" = "タイムゾーン";
+"event.editor.location" = "場所";
+"event.editor.url" = "URL";
+"event.editor.notes" = "メモ";
+
+"event.editor.alert" = "通知";
+//"event.editor.alert.default" = "Default";
+"event.editor.alert.at_time" = "予定の時刻";
+"event.editor.alert.5_minutes_before" = "5分前";
+"event.editor.alert.10_minutes_before" = "10分前";
+"event.editor.alert.15_minutes_before" = "15分前";
+"event.editor.alert.30_minutes_before" = "30分前";
+"event.editor.alert.1_hour_before" = "1時間前";
+"event.editor.alert.2_hours_before" = "2時間前";
+"event.editor.alert.1_day_before" = "1日前";
+"event.editor.alert.2_days_before" = "2日前";
+
+"reminder.editor.headline" = "新規リマインダー";
+
+"map_black_list.headline" = "以下の語が含まれる場合に地図を非表示にする";
+"map_black_list.new_item_text" = "新規除外ワード";
+
+"event.details.participant.organizer" = "主催者";
+"event.details.participant.me" = "自分";
+
+"event.all_day" = "終日";
+
+"event.status.accepted" = "承諾";
+"event.status.maybe" = "仮承諾";
+"event.status.declined" = "辞退";
+"event.status.pending" = "未返信";
+
+"event.action.open" = "開く";
+"event.action.join" = "参加する";
+"event.action.skip" = "スキップ";
+"event.action.accept" = "承諾する";
+"event.action.maybe" = "仮承諾";
+"event.action.decline" = "辞退する";
+"event.action.delete" = "削除";
+
+"event.delete.title" = "予定を削除";
+"event.delete.message" = "これは繰り返しの予定です。すべての今後の予定を削除しますか、それともこの予定のみ削除しますか？";
+"event.delete.single_message" = "この予定を削除してもよろしいですか？";
+"event.delete.this_event" = "この予定のみ削除";
+"event.delete.future_events" = "すべての今後の予定を削除";
+"event.delete.cancel" = "キャンセル";
+
+"event_list.summary.agenda" = "今日";
+
+"tooltips.navigation.prev_month" = "先月";
+"tooltips.navigation.today" = "今日";
+"tooltips.navigation.next_month" = "翌月";
+
+"tooltips.toolbar.stay_open" = "前面に固定";
+"tooltips.toolbar.create" = "作成";
+//"tooltips.toolbar.invites" = "Invites";
+"tooltips.toolbar.open_calendar" = "カレンダーを開く";
+"tooltips.toolbar.open_reminders" = "リマインダーを開く";
+"tooltips.toolbar.open_menu" = "メニューを開く";
+
+"calendars.source.others" = "その他";
