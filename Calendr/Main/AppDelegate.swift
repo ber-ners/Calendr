@@ -11,6 +11,7 @@ import RxSwift
 class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var viewController: MainViewController?
+    private var edgeDockController: EdgeDockController?
 
     private let deeplink = BehaviorSubject<URL?>(value: nil)
 
@@ -92,6 +93,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         setUpEditShortcuts()
         setUpResignFocus()
 
+        edgeDockController = EdgeDockController()
+        edgeDockController?.start()
+
         notificationProvider.notificationTap
             .map(true)
             .bind(to: skipReopen)
@@ -100,6 +104,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         #if DEBUG
         print(Bundle.main.bundlePath)
         #endif
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        edgeDockController?.stop()
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

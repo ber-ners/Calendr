@@ -77,6 +77,13 @@ final class EdgeDockModuleCellView: EdgeDockFlippedView {
         onHoverChanged?(false)
     }
 
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        // The labels and badges belong to the same click target as the cell.
+        super.hitTest(point) == nil ? nil : self
+    }
+
     override func mouseDown(with event: NSEvent) {
         onSelect?()
     }

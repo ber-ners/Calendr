@@ -182,6 +182,8 @@ private final class EdgeDockFocusableTextField: NSTextField {
 
     var onMouseDownFocusRequest: ((NSResponder) -> Void)?
 
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
     override func mouseDown(with event: NSEvent) {
         onMouseDownFocusRequest?(self)
         super.mouseDown(with: event)

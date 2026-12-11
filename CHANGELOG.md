@@ -26,6 +26,10 @@ No Margin release tags have been created yet (current stage: Phase 0.5 — Engin
 
 ## [Unreleased]
 
+### Added
+
+- Wire the Phase 1 Edge Dock prototype into Calendr with five mock modules, edge wake, click-through hit testing, panel fades, and non-activating text input.
+
 ### Engineering
 
 - `docs(repo): define Margin engineering rules and workflow in AGENTS.md` — Establish Margin architecture constraints, AppKit/RxSwift/EventKit boundaries, phase gates, Conventional Commits, Atomic Commits, and SemVer rules.
