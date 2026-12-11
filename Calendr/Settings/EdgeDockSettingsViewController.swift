@@ -1,0 +1,254 @@
+//
+//  EdgeDockSettingsViewController.swift
+//  Calendr
+//
+//  Created for Margin Edge Dock (Phase 3).
+//  Public macOS APIs only.
+//
+
+import Cocoa
+import KeyboardShortcuts
+import RxSwift
+
+final class EdgeDockSettingsViewController: NSViewController, SettingsUI {
+
+    private let disposeBag = DisposeBag()
+    private let viewModel: SettingsViewModel
+
+    // General
+    private let enabledCheckbox = Checkbox(title: "Enable Edge Dock")
+    private let modeLabel = Label(text: "Behavior")
+    private let modeDropdown = Dropdown()
+    private let sideLabel = Label(text: "Screen Edge")
+    private let sideDropdown = Dropdown()
+    private let sizeLabel = Label(text: "Dock Size")
+    private let sizeDropdown = Dropdown()
+
+    // Content
+    private let showLunarCheckbox = Checkbox(title: Strings.Settings.Calendar.showLunarCalendar)
+    private let showUndatedRemindersCheckbox = Checkbox(title: "Show Undated Reminders")
+
+    // Modules
+    private let dateModuleCheckbox = Checkbox(title: "Date")
+    private let tasksModuleCheckbox = Checkbox(title: "Tasks")
+    private let eventsModuleCheckbox = Checkbox(title: "Events")
+    private let quickAddModuleCheckbox = Checkbox(title: "Quick Add")
+
+    // Shortcuts
+    private let toggleDockRecorder = KeyboardShortcuts.RecorderCocoa(for: .toggleEdgeDock)
+    private let quickAddRecorder = KeyboardShortcuts.RecorderCocoa(for: .edgeDockQuickAdd)
+
+    init(viewModel: SettingsViewModel) {
+        self.viewModel = viewModel
+        super.init(nibName: nil, bundle: nil)
+        title = "Edge Dock"
+        setUpBindings()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+
+        let stackView = NSStackView(
+            views: Sections.create([
+                makeSection(title: "Edge Dock", content: generalContent),
+                makeSection(title: "Modules", content: modulesContent),
+                makeSection(title: Strings.Settings.Keyboard.GlobalShortcuts.title, content: shortcutsContent),
+            ])
+            .disposed(by: disposeBag)
+        )
+        .with(spacing: Constants.sectionSpacing)
+        .with(orientation: .vertical)
+
+        stackView.setHuggingPriority(.defaultHigh, for: .horizontal)
+        stackView.setHuggingPriority(.required, for: .vertical)
+
+        view.addSubview(stackView)
+        stackView.edges(equalTo: view)
+    }
+
+    private lazy var generalContent: NSView = {
+        modeDropdown.isBordered = false
+        modeDropdown.setContentHuggingPriority(.required, for: .horizontal)
+
+        sideDropdown.isBordered = false
+        sideDropdown.setContentHuggingPriority(.required, for: .horizontal)
+
+        sizeDropdown.isBordered = false
+        sizeDropdown.setContentHuggingPriority(.required, for: .horizontal)
+
+        return NSStackView(views: [
+            enabledCheckbox,
+            NSStackView(views: [modeLabel, .spacer, modeDropdown]),
+            NSStackView(views: [sideLabel, .spacer, sideDropdown]),
+            NSStackView(views: [sizeLabel, .spacer, sizeDropdown]),
+            showLunarCheckbox,
+            showUndatedRemindersCheckbox,
+        ])
+        .with(orientation: .vertical)
+    }()
+
+    private lazy var modulesContent: NSView = {
+        NSStackView(views: [
+            dateModuleCheckbox,
+            tasksModuleCheckbox,
+            eventsModuleCheckbox,
+            quickAddModuleCheckbox,
+        ])
+        .with(orientation: .vertical)
+    }()
+
+    private lazy var shortcutsContent: NSView = {
+        NSStackView(views: [
+            makeShortcutRow(title: "Toggle Edge Dock", recorder: toggleDockRecorder),
+            makeShortcutRow(title: "Edge Dock Quick Add", recorder: quickAddRecorder),
+        ])
+        .with(orientation: .vertical)
+        .with(alignment: .width)
+    }()
+
+    private func makeShortcutRow(title: String, recorder: KeyboardShortcuts.RecorderCocoa) -> NSView {
+        let label = Label(text: title, font: .systemFont(ofSize: 13))
+        recorder.controlSize = .small
+        recorder.font = .systemFont(ofSize: 12)
+        recorder.setContentHuggingPriority(.required, for: .horizontal)
+        return NSStackView(views: [label, .spacer, recorder])
+    }
+
+    private func setUpBindings() {
+        bind(
+            control: enabledCheckbox,
+            observable: viewModel.edgeDockEnabled,
+            observer: viewModel.toggleEdgeDockEnabled
+        )
+        .disposed(by: disposeBag)
+
+        bind(
+            control: showLunarCheckbox,
+            observable: viewModel.edgeDockShowLunar,
+            observer: viewModel.toggleEdgeDockShowLunar
+        )
+        .disposed(by: disposeBag)
+
+        bind(
+            control: showUndatedRemindersCheckbox,
+            observable: viewModel.edgeDockShowUndatedReminders,
+            observer: viewModel.toggleEdgeDockShowUndatedReminders
+        )
+        .disposed(by: disposeBag)
+
+        setUpDropdown(
+            modeDropdown,
+            options: [
+                (EdgeDockMode.autoHide.rawValue, "Auto-Hide"),
+                (EdgeDockMode.always.rawValue, "Always Visible"),
+                (EdgeDockMode.alwaysExceptFullScreen.rawValue, "Hide in Full Screen"),
+            ],
+            observable: viewModel.edgeDockMode,
+            observer: viewModel.edgeDockModeObserver
+        )
+
+        setUpDropdown(
+            sideDropdown,
+            options: [
+                (EdgeDockSide.right.rawValue, "Right"),
+                (EdgeDockSide.left.rawValue, "Left"),
+            ],
+            observable: viewModel.edgeDockSide,
+            observer: viewModel.edgeDockSideObserver
+        )
+
+        setUpDropdown(
+            sizeDropdown,
+            options: [
+                (EdgeDockSize.small.rawValue, "Small"),
+                (EdgeDockSize.medium.rawValue, "Medium"),
+                (EdgeDockSize.large.rawValue, "Large"),
+                (EdgeDockSize.custom.rawValue, "Custom"),
+            ],
+            observable: viewModel.edgeDockSize,
+            observer: viewModel.edgeDockSizeObserver
+        )
+
+        setUpModuleCheckboxes()
+
+        let dependentControls: [NSControl] = [
+            modeDropdown,
+            sideDropdown,
+            sizeDropdown,
+            showLunarCheckbox,
+            showUndatedRemindersCheckbox,
+            dateModuleCheckbox,
+            tasksModuleCheckbox,
+            eventsModuleCheckbox,
+            quickAddModuleCheckbox,
+        ]
+        for control in dependentControls {
+            viewModel.edgeDockEnabled
+                .bind(to: control.rx.isEnabled)
+                .disposed(by: disposeBag)
+        }
+    }
+
+    private func setUpDropdown(
+        _ dropdown: Dropdown,
+        options: [(value: String, title: String)],
+        observable: Observable<String>,
+        observer: AnyObserver<String>
+    ) {
+        dropdown.addItems(withTitles: options.map { "\($0.title) " })
+
+        let control = dropdown.rx.controlProperty(
+            getter: \.indexOfSelectedItem,
+            setter: { $0.selectItem(at: $1) }
+        )
+
+        control
+            .skip(1)
+            .compactMap { options[safe: $0]?.value }
+            .bind(to: observer)
+            .disposed(by: disposeBag)
+
+        observable
+            .compactMap { value in options.firstIndex(where: { $0.value == value }) }
+            .bind(to: control)
+            .disposed(by: disposeBag)
+    }
+
+    private func setUpModuleCheckboxes() {
+        let modulePairs: [(kind: EdgeDockModuleKind, checkbox: NSButton)] = [
+            (.date, dateModuleCheckbox),
+            (.tasks, tasksModuleCheckbox),
+            (.events, eventsModuleCheckbox),
+            (.quickAdd, quickAddModuleCheckbox),
+        ]
+        let canonicalOrder = modulePairs.map(\.kind.rawValue)
+
+        for (kind, checkbox) in modulePairs {
+            viewModel.edgeDockEnabledModules
+                .map { $0.contains(kind.rawValue) ? .on : .off }
+                .bind(to: checkbox.rx.state)
+                .disposed(by: disposeBag)
+
+            checkbox.rx.state
+                .skip(1)
+                .withLatestFrom(viewModel.edgeDockEnabledModules) { state, current in
+                    var active = Set(current)
+                    if state == .on {
+                        active.insert(kind.rawValue)
+                    } else {
+                        active.remove(kind.rawValue)
+                    }
+                    let ordered = canonicalOrder.filter { active.contains($0) }
+                    let extras = current.filter { !canonicalOrder.contains($0) && active.contains($0) }
+                    return ordered + extras
+                }
+                .bind(to: viewModel.edgeDockEnabledModulesObserver)
+                .disposed(by: disposeBag)
+        }
+    }
+}

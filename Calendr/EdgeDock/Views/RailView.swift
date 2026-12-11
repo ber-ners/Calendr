@@ -115,6 +115,27 @@ final class RailView: EdgeDockFlippedView {
         }
     }
 
+    /// Projects a live `EdgeDockDashboardSnapshot` onto the Rail cells.
+    func apply(
+        snapshot: EdgeDockDashboardSnapshot,
+        enabledModules: [EdgeDockModuleKind],
+        calendar: Calendar = .current
+    ) {
+        let updated = EdgeDockMockModule.modules(
+            from: snapshot,
+            enabledModules: enabledModules,
+            calendar: calendar
+        )
+        let clampedHover = hoveredIndex.flatMap { $0 < updated.count ? $0 : nil }
+        let clampedSelection = selectedIndex.flatMap { $0 < updated.count ? $0 : nil }
+        configure(
+            modules: updated,
+            hoveredIndex: clampedHover,
+            selectedIndex: clampedSelection,
+            isCompact: isCompact
+        )
+    }
+
     private func setupStackView() {
         _ = stackView
             .with(alignment: .centerX)

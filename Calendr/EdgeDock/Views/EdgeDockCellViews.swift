@@ -120,7 +120,7 @@ final class EdgeDockModuleCellView: EdgeDockFlippedView {
 
         titleLabel.stringValue = module.title
         subtitleLabel.stringValue = module.subtitle
-        subtitleLabel.isHidden = isCompact || module.kind == .tasks || module.kind == .quickAdd
+        subtitleLabel.isHidden = isCompact || module.subtitle.isEmpty
 
         if kindChanged || densityChanged || indicatorContainer.subviews.isEmpty {
             rebuildIndicator(for: module)
@@ -397,6 +397,7 @@ private final class EdgeDockProgressRingView: EdgeDockFlippedView {
     private let label = NSTextField(labelWithString: "")
 
     private var progress: Double
+    private var previousProgress: Double?
     private var accentColor: NSColor
     private var isCompact: Bool
 
@@ -479,10 +480,30 @@ private final class EdgeDockProgressRingView: EdgeDockFlippedView {
         label.font = .monospacedDigitSystemFont(ofSize: isCompact ? 7.5 : 8, weight: .semibold)
         label.stringValue = text
 
-        CATransaction.begin()
-        CATransaction.setDisableActions(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion)
-        progressLayer.strokeEnd = CGFloat(self.progress)
-        CATransaction.commit()
+        let newStrokeEnd = CGFloat(self.progress)
+        let shouldAnimate = !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            && previousProgress != nil
+            && previousProgress != self.progress
+        previousProgress = self.progress
+
+        if shouldAnimate {
+            let animation = CABasicAnimation(keyPath: "strokeEnd")
+            animation.fromValue = progressLayer.presentation()?.strokeEnd ?? progressLayer.strokeEnd
+            animation.toValue = newStrokeEnd
+            animation.duration = 0.22
+            animation.timingFunction = CAMediaTimingFunction(name: .easeOut)
+
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            progressLayer.strokeEnd = newStrokeEnd
+            progressLayer.add(animation, forKey: "strokeEnd")
+            CATransaction.commit()
+        } else {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            progressLayer.strokeEnd = newStrokeEnd
+            CATransaction.commit()
+        }
 
         applyColors()
     }
@@ -504,5 +525,113 @@ private final class EdgeDockProgressRingView: EdgeDockFlippedView {
             progressLayer.strokeColor = accentColor.cgColor
         }
         CATransaction.commit()
+    }
+}
+
+typealias EdgeDockModuleCellModel = EdgeDockMockModule
+
+extension EdgeDockMockModule {
+
+    /// Projects a live `EdgeDockDashboardSnapshot` into Rail cell models for `enabledModules`.
+    static func modules(
+        from snapshot: EdgeDockDashboardSnapshot,
+        enabledModules: [EdgeDockModuleKind],
+        calendar: Calendar = .current
+    ) -> [EdgeDockMockModule] {
+        enabledModules.map { kind in
+            module(for: kind, snapshot: snapshot, calendar: calendar)
+        }
+    }
+
+    private static func module(
+        for kind: EdgeDockModuleKind,
+        snapshot: EdgeDockDashboardSnapshot,
+        calendar: Calendar
+    ) -> EdgeDockMockModule {
+        switch kind {
+        case .date:
+            let day = calendar.component(.day, from: snapshot.date.today)
+            let subtitle: String
+            if let lunar = snapshot.date.lunarDate {
+                subtitle = lunar.text
+            } else {
+                subtitle = DateFormatter(template: "EEE", calendar: calendar).string(from: snapshot.date.today)
+            }
+            return EdgeDockMockModule(
+                id: kind.rawValue,
+                kind: kind,
+                title: "Date",
+                badgeText: "\(day)",
+                subtitle: subtitle,
+                progress: nil,
+                accentColor: .systemRed,
+                sampleItems: [],
+                supportsInput: false
+            )
+
+        case .tasks:
+            let tasks = snapshot.tasks
+            let overdueCount = tasks.overdueReminders.count
+            let remainingCount = max(0, tasks.totalTodayCount - tasks.doneTodayCount)
+            let subtitle: String
+            if overdueCount > 0 {
+                subtitle = "\(overdueCount) overdue"
+            } else if remainingCount == 0 {
+                subtitle = tasks.totalTodayCount == 0 ? "Clear" : "All done"
+            } else {
+                subtitle = "\(remainingCount) left"
+            }
+            return EdgeDockMockModule(
+                id: kind.rawValue,
+                kind: kind,
+                title: "Tasks",
+                badgeText: "\(tasks.doneTodayCount)/\(tasks.totalTodayCount)",
+                subtitle: subtitle,
+                progress: tasks.progress,
+                accentColor: .systemBlue,
+                sampleItems: [],
+                supportsInput: true
+            )
+
+        case .events:
+            let events = snapshot.events
+            return EdgeDockMockModule(
+                id: kind.rawValue,
+                kind: kind,
+                title: "Events",
+                badgeText: "\(events.remainingTodayCount)",
+                subtitle: events.nextEventCountdownText ?? "Free",
+                progress: nil,
+                accentColor: .systemOrange,
+                sampleItems: [],
+                supportsInput: false
+            )
+
+        case .inbox:
+            return EdgeDockMockModule(
+                id: kind.rawValue,
+                kind: kind,
+                title: "Inbox",
+                badgeText: "0",
+                subtitle: "Phase 4",
+                progress: nil,
+                accentColor: .systemPurple,
+                sampleItems: [],
+                supportsInput: false
+            )
+
+        case .quickAdd:
+            return EdgeDockMockModule(
+                id: kind.rawValue,
+                kind: kind,
+                title: "Quick Add",
+                badgeText: "+",
+                subtitle: "Quick",
+                progress: nil,
+                accentColor: .systemGreen,
+                sampleItems: [],
+                supportsInput: true
+            )
+        }
     }
 }

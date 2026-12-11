@@ -1,0 +1,306 @@
+//
+//  EventsModuleBubbleView.swift
+//  Calendr
+//
+//  Created for Margin Edge Dock (Phase 3).
+//  Public macOS APIs only.
+//
+
+import AppKit
+
+/// Bubble view for `.events` displaying calendar permission gate, highlighted "Up Next" card,
+/// and a scrollable list of today's events.
+final class EventsModuleBubbleView: EdgeDockFlippedView {
+
+    var onOpenEvent: ((EventModel) -> Void)?
+    var onEditItem: ((EventModel) -> Void)?
+    var onOpenPrivacySettings: ((CalendarEntityType) -> Void)?
+
+    private var hasCalendarAccess = true
+    private var calendar: Calendar = .current
+    private var nextEvent: EventModel?
+    private var listEvents: [EventModel] = []
+
+    private let rootStack = NSStackView(.vertical)
+    private let titleLabel = NSTextField(labelWithString: "Events")
+    private let countBadge = EdgeDockBubbleUI.makeHeaderBadge(text: "0")
+    private let separator = EdgeDockBubbleUI.makeSeparator()
+
+    private lazy var permissionCard = EdgeDockBubbleUI.makePermissionCard(
+        symbolName: "calendar.badge.exclamationmark",
+        message: Strings.AccessRequired.calendars,
+        buttonTitle: "Grant Calendar Access",
+        accentColor: .systemOrange,
+        target: self,
+        action: #selector(handleGrantAccess)
+    )
+
+    private let upNextCard = EdgeDockFlippedView()
+    private let upNextBadge = NSTextField(labelWithString: "UP NEXT")
+    private let upNextCountdown = NSTextField(labelWithString: "")
+    private let upNextTitle = NSTextField(wrappingLabelWithString: "")
+    private let upNextTime = NSTextField(labelWithString: "")
+
+    private let listDocumentView = EdgeDockFlippedView()
+    private let eventsStack = NSStackView(.vertical)
+    private lazy var scrollContainer = EdgeDockBubbleUI.makeScrollContainer(documentView: listDocumentView, maxHeight: 220)
+
+    override init(frame frameRect: NSRect) {
+        super.init(frame: frameRect)
+        setupView()
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyAppearance()
+    }
+
+    func preferredContentHeight(maxHeight: CGFloat) -> CGFloat {
+        EdgeDockBubbleUI.preferredContentHeight(for: self, maxHeight: maxHeight)
+    }
+
+    func configure(
+        with state: EdgeDockEventsState,
+        hasCalendarAccess: Bool,
+        calendar: Calendar = .current
+    ) {
+        self.hasCalendarAccess = hasCalendarAccess
+        self.calendar = calendar
+        self.nextEvent = state.nextEvent
+
+        countBadge.stringValue = state.remainingTodayCount > 0 ? "\(state.remainingTodayCount) left" : "Free"
+
+        permissionCard.isHidden = hasCalendarAccess
+        scrollContainer.scrollView.isHidden = !hasCalendarAccess
+
+        if hasCalendarAccess {
+            if let next = state.nextEvent {
+                upNextCard.isHidden = false
+                upNextTitle.stringValue = next.title
+                upNextTime.stringValue = formattedTimeRange(for: next)
+                upNextCountdown.stringValue = state.nextEventCountdownText ?? ""
+                upNextCountdown.isHidden = state.nextEventCountdownText == nil
+            } else {
+                upNextCard.isHidden = true
+            }
+            rebuildEventList(state.todayEvents)
+        } else {
+            upNextCard.isHidden = true
+        }
+
+        applyAppearance()
+        invalidateIntrinsicContentSize()
+    }
+
+    // MARK: - Setup
+
+    private func setupView() {
+        wantsLayer = true
+        clipsToBounds = true
+
+        _ = rootStack
+            .with(alignment: .leading)
+            .with(distribution: .fill)
+            .with(spacing: 8)
+            .with(insets: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
+
+        addSubview(rootStack)
+        rootStack.translatesAutoresizingMaskIntoConstraints = false
+        let bottomConstraint = rootStack.bottomAnchor.constraint(equalTo: bottomAnchor)
+        bottomConstraint.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            rootStack.topAnchor.constraint(equalTo: topAnchor),
+            rootStack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            rootStack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            bottomConstraint
+        ])
+
+        titleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
+        titleLabel.textColor = .labelColor
+        let headerRow = NSStackView(views: [titleLabel, NSView(), countBadge])
+            .with(alignment: .centerY)
+
+        setupUpNextCard()
+
+        _ = eventsStack
+            .with(alignment: .leading)
+            .with(distribution: .fill)
+            .with(spacing: 6)
+
+        listDocumentView.translatesAutoresizingMaskIntoConstraints = false
+        listDocumentView.addSubview(eventsStack)
+        eventsStack.edges(equalTo: listDocumentView)
+
+        rootStack.addArrangedSubview(headerRow)
+        rootStack.addArrangedSubview(separator)
+        rootStack.addArrangedSubview(permissionCard)
+        rootStack.addArrangedSubview(upNextCard)
+        rootStack.addArrangedSubview(scrollContainer.scrollView)
+
+        headerRow.width(equalTo: rootStack.widthAnchor, constant: -32)
+        separator.width(equalTo: rootStack.widthAnchor, constant: -32)
+        permissionCard.width(equalTo: rootStack.widthAnchor, constant: -32)
+        upNextCard.width(equalTo: rootStack.widthAnchor, constant: -32)
+        scrollContainer.scrollView.width(equalTo: rootStack.widthAnchor, constant: -32)
+        listDocumentView.width(equalTo: scrollContainer.scrollView.widthAnchor)
+    }
+
+    private func setupUpNextCard() {
+        upNextCard.wantsLayer = true
+        upNextCard.layer?.cornerRadius = 10
+
+        upNextBadge.font = .systemFont(ofSize: 9.5, weight: .bold)
+        upNextBadge.textColor = .systemOrange
+
+        upNextCountdown.font = .monospacedDigitSystemFont(ofSize: 10.5, weight: .semibold)
+        upNextCountdown.textColor = .systemOrange
+        upNextCountdown.alignment = .right
+        upNextCountdown.setContentHuggingPriority(.required, for: .horizontal)
+
+        let topRow = NSStackView(views: [upNextBadge, NSView(), upNextCountdown])
+            .with(alignment: .centerY)
+
+        upNextTitle.font = .systemFont(ofSize: 12.5, weight: .semibold)
+        upNextTitle.textColor = .labelColor
+        upNextTitle.maximumNumberOfLines = 2
+
+        upNextTime.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+        upNextTime.textColor = .secondaryLabelColor
+
+        let cardStack = NSStackView(views: [topRow, upNextTitle, upNextTime])
+            .with(orientation: .vertical)
+            .with(alignment: .leading)
+            .with(spacing: 3)
+            .with(insets: NSEdgeInsets(top: 9, left: 10, bottom: 9, right: 10))
+
+        upNextCard.addSubview(cardStack)
+        cardStack.edges(equalTo: upNextCard)
+        topRow.width(equalTo: cardStack.widthAnchor, constant: -20)
+
+        let click = NSClickGestureRecognizer(target: self, action: #selector(handleUpNextClick))
+        upNextCard.addGestureRecognizer(click)
+    }
+
+    private func rebuildEventList(_ events: [EventModel]) {
+        eventsStack.arrangedSubviews.forEach {
+            eventsStack.removeArrangedSubview($0)
+            $0.removeFromSuperview()
+        }
+        listEvents = events
+
+        if events.isEmpty {
+            let emptyLabel = NSTextField(labelWithString: "No events today")
+            emptyLabel.font = .systemFont(ofSize: 12)
+            emptyLabel.textColor = .tertiaryLabelColor
+            emptyLabel.alignment = .center
+            eventsStack.addArrangedSubview(emptyLabel)
+            emptyLabel.width(equalTo: eventsStack.widthAnchor)
+            scrollContainer.heightConstraint.constant = 32
+            return
+        }
+
+        for (index, event) in events.enumerated() {
+            let row = makeEventRow(event: event, index: index)
+            eventsStack.addArrangedSubview(row)
+            row.width(equalTo: eventsStack.widthAnchor)
+        }
+
+        eventsStack.layoutSubtreeIfNeeded()
+        let contentHeight = ceil(eventsStack.fittingSize.height)
+        scrollContainer.heightConstraint.constant = min(max(contentHeight, 28), 220)
+    }
+
+    private func makeEventRow(event: EventModel, index: Int) -> NSView {
+        let dot = EdgeDockFlippedView()
+        dot.wantsLayer = true
+        dot.layer?.cornerRadius = 4
+        dot.layer?.backgroundColor = event.calendar.color.cgColor
+        dot.size(equalTo: CGSize(width: 8, height: 8))
+
+        let timeLabel = NSTextField(labelWithString: formattedStartLabel(for: event))
+        timeLabel.font = .monospacedDigitSystemFont(ofSize: 10.5, weight: .medium)
+        timeLabel.textColor = .secondaryLabelColor
+        timeLabel.setContentHuggingPriority(.required, for: .horizontal)
+
+        let titleButton = CursorButton(cursor: .pointingHand)
+        titleButton.title = event.title
+        titleButton.isBordered = false
+        titleButton.bezelStyle = .regularSquare
+        titleButton.alignment = .left
+        titleButton.lineBreakMode = .byTruncatingTail
+        titleButton.font = .systemFont(ofSize: 12)
+        titleButton.refusesFirstResponder = true
+        titleButton.tag = index
+        titleButton.target = self
+        titleButton.action = #selector(handleOpenEvent(_:))
+        titleButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        let editButton = EdgeDockBubbleUI.makeSymbolButton(
+            symbolName: "pencil",
+            accessibilityDescription: "Edit",
+            pointSize: 11.5
+        )
+        editButton.tag = index
+        editButton.target = self
+        editButton.action = #selector(handleEditEvent(_:))
+        editButton.setContentHuggingPriority(.required, for: .horizontal)
+
+        return NSStackView(views: [dot, timeLabel, titleButton, NSView(), editButton])
+            .with(alignment: .centerY)
+            .with(spacing: 6)
+    }
+
+    private func formattedStartLabel(for event: EventModel) -> String {
+        if event.isAllDay {
+            return Strings.Event.allDay
+        }
+        let formatter = DateFormatter(template: "Hm", calendar: calendar)
+        return formatter.string(from: event.start)
+    }
+
+    private func formattedTimeRange(for event: EventModel) -> String {
+        if event.isAllDay {
+            return Strings.Event.allDay
+        }
+        let formatter = DateIntervalFormatter()
+        formatter.calendar = calendar
+        formatter.dateStyle = .none
+        formatter.timeStyle = .short
+        return formatter.string(from: event.start, to: event.end)
+    }
+
+    private func applyAppearance() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            EdgeDockBubbleUI.applySeparatorColor(separator, isDark: isDark)
+            let accent = nextEvent?.calendar.color ?? .systemOrange
+            upNextCard.layer?.backgroundColor = accent.withAlphaComponent(isDark ? 0.18 : 0.12).cgColor
+        }
+    }
+
+    // MARK: - Actions
+
+    @objc private func handleGrantAccess() {
+        onOpenPrivacySettings?(.event)
+    }
+
+    @objc private func handleUpNextClick() {
+        guard let nextEvent else { return }
+        onOpenEvent?(nextEvent)
+    }
+
+    @objc private func handleOpenEvent(_ sender: NSButton) {
+        guard listEvents.indices.contains(sender.tag) else { return }
+        onOpenEvent?(listEvents[sender.tag])
+    }
+
+    @objc private func handleEditEvent(_ sender: NSButton) {
+        guard listEvents.indices.contains(sender.tag) else { return }
+        onEditItem?(listEvents[sender.tag])
+    }
+}
