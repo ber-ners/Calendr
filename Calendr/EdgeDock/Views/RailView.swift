@@ -87,6 +87,11 @@ final class RailView: EdgeDockFlippedView {
         setupDragAffordance()
         rebuildCells()
         updateFloatingAppearance(animated: false)
+
+        setAccessibilityElement(false)
+        setAccessibilityRole(.toolbar)
+        setAccessibilityLabel("Margin Edge Dock")
+        setAccessibilityIdentifier("edgeDock.rail")
     }
 
     @available(*, unavailable)
@@ -154,6 +159,12 @@ final class RailView: EdgeDockFlippedView {
         affordanceTopConstraint?.isActive = true
         dragAffordanceView.centerXAnchor.constraint(equalTo: centerXAnchor).isActive = true
         dragAffordanceView.size(equalTo: CGSize(width: 20, height: 3))
+
+        dragAffordanceView.setAccessibilityElement(true)
+        dragAffordanceView.setAccessibilityRole(.handle)
+        dragAffordanceView.setAccessibilityLabel("Edge Dock Handle")
+        dragAffordanceView.setAccessibilityHelp("Drag to dock on the left or right screen edge, or adjust vertical position")
+        dragAffordanceView.setAccessibilityIdentifier("edgeDock.dragHandle")
     }
 
     private func updateEdgeInsets() {

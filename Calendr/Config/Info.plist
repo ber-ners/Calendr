@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>Margin</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIconFile</key>
@@ -26,6 +28,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>calendr</string>
+				<string>margin</string>
 			</array>
 		</dict>
 	</array>
@@ -38,15 +41,15 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSCalendarsUsageDescription</key>
-	<string>Calendr needs access to display events from your calendars.</string>
+	<string>Margin needs access to display events from your calendars.</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Calendr needs access to display events from your calendars.</string>
+	<string>Margin needs access to display events from your calendars.</string>
 	<key>NSRemindersUsageDescription</key>
-	<string>Calendr needs access to display your reminders.</string>
+	<string>Margin needs access to display your reminders.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Calendr needs access to display your reminders.</string>
+	<string>Margin needs access to display your reminders.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Calendr needs access to open Calendar app at the selected date.</string>
+	<string>Margin needs access to open Calendar app at the selected date.</string>
 	<key>SENTRY_DSN</key>
 	<string>$(SENTRY_DSN)</string>
 </dict>

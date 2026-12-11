@@ -92,6 +92,11 @@ final class EdgeDockModuleCellView: EdgeDockFlippedView {
         onSelect?()
     }
 
+    override func accessibilityPerformPress() -> Bool {
+        onSelect?()
+        return true
+    }
+
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
         updateHighlightAppearance(animated: false)
@@ -130,6 +135,51 @@ final class EdgeDockModuleCellView: EdgeDockFlippedView {
         }
 
         updateHighlightAppearance(animated: stateChanged)
+        updateAccessibility(for: module, isSelected: isSelected)
+    }
+
+    private func updateAccessibility(for module: EdgeDockMockModule, isSelected: Bool) {
+        setAccessibilityElement(true)
+        setAccessibilityRole(.button)
+        setAccessibilityIdentifier("edgeDock.cell.\(module.kind.rawValue)")
+        setAccessibilitySelected(isSelected)
+        setAccessibilityHelp("Opens \(module.title) panel")
+
+        let label: String
+        switch module.kind {
+        case .date:
+            let parts = [module.title, module.badgeText, module.subtitle]
+                .filter { !$0.isEmpty }
+            label = parts.joined(separator: ", ")
+        case .tasks:
+            let components = module.badgeText.split(separator: "/")
+            if components.count == 2 {
+                label = "\(module.title), \(components[0]) of \(components[1]) completed"
+            } else {
+                let parts = [module.title, module.badgeText, module.subtitle]
+                    .filter { !$0.isEmpty }
+                label = parts.joined(separator: ", ")
+            }
+        case .events:
+            if let count = Int(module.badgeText), count > 0 {
+                let detail = module.subtitle.isEmpty ? "\(count) remaining" : "\(count) remaining, \(module.subtitle)"
+                label = "\(module.title), \(detail)"
+            } else {
+                let parts = [module.title, module.subtitle].filter { !$0.isEmpty }
+                label = parts.joined(separator: ", ")
+            }
+        case .inbox:
+            if let count = Int(module.badgeText) {
+                label = "\(module.title), \(count) pending"
+            } else {
+                label = module.title
+            }
+        case .quickAdd:
+            label = module.title
+        }
+
+        setAccessibilityLabel(label)
+        setAccessibilityValue(isSelected ? "Selected" : nil)
     }
 
     private func setupView() {
@@ -183,6 +233,12 @@ final class EdgeDockModuleCellView: EdgeDockFlippedView {
         contentStack.addArrangedSubview(indicatorContainer)
         contentStack.addArrangedSubview(titleLabel)
         contentStack.addArrangedSubview(subtitleLabel)
+
+        highlightView.setAccessibilityElement(false)
+        contentStack.setAccessibilityElement(false)
+        indicatorContainer.setAccessibilityElement(false)
+        titleLabel.setAccessibilityElement(false)
+        subtitleLabel.setAccessibilityElement(false)
     }
 
     private func applyDensityLayout(isCompact: Bool) {

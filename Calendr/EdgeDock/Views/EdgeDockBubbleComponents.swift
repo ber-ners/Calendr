@@ -82,6 +82,7 @@ enum EdgeDockBubbleUI {
             .withSymbolConfiguration(config)
         button.contentTintColor = tintColor
         button.toolTip = accessibilityDescription
+        button.setAccessibilityLabel(accessibilityDescription)
         return button
     }
 
@@ -123,6 +124,9 @@ enum EdgeDockBubbleUI {
         let button = makePillButton(title: buttonTitle, fontSize: 11.5, weight: .semibold)
         button.target = target
         button.action = action
+        button.setAccessibilityLabel(buttonTitle)
+        button.setAccessibilityHelp(message)
+        button.setAccessibilityIdentifier("edgeDock.permissionButton")
 
         let stack = NSStackView(views: [iconView, label, button])
             .with(orientation: .vertical)

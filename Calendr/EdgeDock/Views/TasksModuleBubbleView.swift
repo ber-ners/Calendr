@@ -83,6 +83,8 @@ final class TasksModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         self.calendar = calendar
 
         progressBadge.stringValue = "\(state.doneTodayCount)/\(state.totalTodayCount)"
+        progressBadge.setAccessibilityLabel("Today's progress")
+        progressBadge.setAccessibilityValue("\(state.doneTodayCount) of \(state.totalTodayCount) completed")
 
         permissionCard.isHidden = hasReminderAccess
         progressTrack.isHidden = !hasReminderAccess
@@ -126,6 +128,9 @@ final class TasksModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
     private func setupView() {
         wantsLayer = true
         clipsToBounds = true
+        setAccessibilityRole(.group)
+        setAccessibilityLabel("Tasks")
+        setAccessibilityIdentifier("edgeDock.bubble.tasks")
 
         _ = rootStack
             .with(alignment: .leading)
@@ -182,6 +187,9 @@ final class TasksModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         quickAddField.focusRingType = .default
         quickAddField.drawsBackground = true
         quickAddField.placeholderString = "Add reminder for today..."
+        quickAddField.setAccessibilityLabel("Add reminder for today")
+        quickAddField.setAccessibilityHelp("Type a reminder title and press Return to create")
+        quickAddField.setAccessibilityIdentifier("edgeDock.tasks.quickAddField")
         quickAddField.onMouseDownFocusRequest = { [weak self] responder in
             self?.onFocusRequest?(responder)
         }
@@ -272,6 +280,9 @@ final class TasksModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         checkbox.target = self
         checkbox.action = #selector(handleToggle(_:))
         checkbox.setContentHuggingPriority(.required, for: .horizontal)
+        checkbox.setAccessibilityLabel(isCompleted ? "Mark \(item.title) incomplete" : "Complete \(item.title)")
+        checkbox.setAccessibilityValue(isCompleted ? "Completed" : "Incomplete")
+        checkbox.setAccessibilityIdentifier("edgeDock.tasks.checkbox.\(index)")
 
         let title = NSTextField(wrappingLabelWithString: item.title)
         title.font = .systemFont(ofSize: 12)
@@ -298,6 +309,9 @@ final class TasksModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         rescheduleButton.target = self
         rescheduleButton.action = #selector(handleRescheduleMenu(_:))
         rescheduleButton.setContentHuggingPriority(.required, for: .horizontal)
+        rescheduleButton.setAccessibilityLabel("Reschedule \(item.title)")
+        rescheduleButton.setAccessibilityHelp("Choose Today or Tomorrow")
+        rescheduleButton.setAccessibilityIdentifier("edgeDock.tasks.reschedule.\(index)")
 
         let editButton = EdgeDockBubbleUI.makeSymbolButton(
             symbolName: "pencil",
@@ -308,6 +322,8 @@ final class TasksModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         editButton.target = self
         editButton.action = #selector(handleEdit(_:))
         editButton.setContentHuggingPriority(.required, for: .horizontal)
+        editButton.setAccessibilityLabel("Edit \(item.title)")
+        editButton.setAccessibilityIdentifier("edgeDock.tasks.edit.\(index)")
 
         let row = NSStackView(views: [checkbox, title, rescheduleButton, editButton])
             .with(alignment: .centerY)

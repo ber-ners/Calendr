@@ -89,6 +89,9 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
     private func setupView() {
         wantsLayer = true
         clipsToBounds = true
+        setAccessibilityRole(.group)
+        setAccessibilityLabel("Quick Add")
+        setAccessibilityIdentifier("edgeDock.bubble.quickAdd")
 
         _ = rootStack
             .with(alignment: .leading)
@@ -115,6 +118,9 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         kindSwitch.refusesFirstResponder = true
         kindSwitch.target = self
         kindSwitch.action = #selector(handleKindChanged)
+        kindSwitch.setAccessibilityLabel("Item type")
+        kindSwitch.setAccessibilityHelp("Switch between Reminder and Event")
+        kindSwitch.setAccessibilityIdentifier("edgeDock.quickAdd.kindSwitch")
 
         let headerRow = NSStackView(views: [titleLabel, NSView(), kindSwitch])
             .with(alignment: .centerY)
@@ -131,9 +137,13 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         dateChipSwitch.selectedSegment = 0
         dateChipSwitch.controlSize = .small
         dateChipSwitch.refusesFirstResponder = true
+        dateChipSwitch.setAccessibilityLabel("Due date")
+        dateChipSwitch.setAccessibilityHelp("Choose Today or Tomorrow")
+        dateChipSwitch.setAccessibilityIdentifier("edgeDock.quickAdd.dateSwitch")
 
         addButton.target = self
         addButton.action = #selector(handleAdd)
+        addButton.setAccessibilityIdentifier("edgeDock.quickAdd.addButton")
 
         let controlsRow = NSStackView(views: [dateChipSwitch, NSView(), addButton])
             .with(alignment: .centerY)
@@ -141,9 +151,21 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         fullEditorButton.isBordered = false
         fullEditorButton.target = self
         fullEditorButton.action = #selector(handleOpenFullEditor)
+        fullEditorButton.setAccessibilityLabel("Open Full Editor")
+        fullEditorButton.setAccessibilityIdentifier("edgeDock.quickAdd.fullEditorButton")
 
         quickCaptureButton.target = self
         quickCaptureButton.action = #selector(handleOpenQuickCapture)
+        quickCaptureButton.setAccessibilityLabel(Strings.Inbox.quickCapture)
+        quickCaptureButton.setAccessibilityIdentifier("edgeDock.quickAdd.quickCaptureButton")
+
+        inputField.setAccessibilityIdentifier("edgeDock.quickAdd.inputField")
+        inputField.setAccessibilityHelp("Type a title and press Return to create")
+        kindSwitch.nextKeyView = inputField
+        inputField.nextKeyView = dateChipSwitch
+        dateChipSwitch.nextKeyView = addButton
+        addButton.nextKeyView = fullEditorButton
+        fullEditorButton.nextKeyView = quickCaptureButton
         let footerRow = NSStackView(views: [fullEditorButton, quickCaptureButton])
             .with(alignment: .centerY)
 
@@ -164,6 +186,8 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
 
     private func updatePlaceholder() {
         inputField.placeholderString = isReminderSelected ? "New reminder title…" : "New event title…"
+        inputField.setAccessibilityLabel(isReminderSelected ? "New reminder title" : "New event title")
+        addButton.setAccessibilityLabel(isReminderSelected ? "Add Reminder" : "Add Event")
         applyAppearance()
     }
 

@@ -71,6 +71,56 @@ final class EdgeDockSettingsViewController: NSViewController, SettingsUI {
 
         view.addSubview(stackView)
         stackView.edges(equalTo: view)
+        configureAccessibility()
+    }
+
+    private func configureAccessibility() {
+        enabledCheckbox.setAccessibilityIdentifier("settings.edgeDock.enabled")
+        enabledCheckbox.setAccessibilityHelp("Enable or disable the screen-edge dock")
+
+        modeDropdown.setAccessibilityLabel("Edge Dock Behavior")
+        modeDropdown.setAccessibilityIdentifier("settings.edgeDock.mode")
+
+        sideDropdown.setAccessibilityLabel("Screen Edge")
+        sideDropdown.setAccessibilityIdentifier("settings.edgeDock.side")
+
+        sizeDropdown.setAccessibilityLabel("Dock Size")
+        sizeDropdown.setAccessibilityIdentifier("settings.edgeDock.size")
+
+        showLunarCheckbox.setAccessibilityIdentifier("settings.edgeDock.showLunar")
+        showUndatedRemindersCheckbox.setAccessibilityIdentifier("settings.edgeDock.showUndatedReminders")
+
+        dateModuleCheckbox.setAccessibilityLabel("Date module")
+        dateModuleCheckbox.setAccessibilityIdentifier("settings.edgeDock.module.date")
+        tasksModuleCheckbox.setAccessibilityLabel("Tasks module")
+        tasksModuleCheckbox.setAccessibilityIdentifier("settings.edgeDock.module.tasks")
+        eventsModuleCheckbox.setAccessibilityLabel("Events module")
+        eventsModuleCheckbox.setAccessibilityIdentifier("settings.edgeDock.module.events")
+        inboxModuleCheckbox.setAccessibilityLabel("Inbox module")
+        inboxModuleCheckbox.setAccessibilityIdentifier("settings.edgeDock.module.inbox")
+        quickAddModuleCheckbox.setAccessibilityLabel("Quick Add module")
+        quickAddModuleCheckbox.setAccessibilityIdentifier("settings.edgeDock.module.quickAdd")
+
+        toggleDockRecorder.setAccessibilityLabel("Toggle Edge Dock shortcut")
+        toggleDockRecorder.setAccessibilityIdentifier("settings.edgeDock.shortcut.toggle")
+        quickAddRecorder.setAccessibilityLabel("Edge Dock Quick Add shortcut")
+        quickAddRecorder.setAccessibilityIdentifier("settings.edgeDock.shortcut.quickAdd")
+        quickCaptureRecorder.setAccessibilityLabel("Quick Capture shortcut")
+        quickCaptureRecorder.setAccessibilityIdentifier("settings.edgeDock.shortcut.quickCapture")
+
+        enabledCheckbox.nextKeyView = modeDropdown
+        modeDropdown.nextKeyView = sideDropdown
+        sideDropdown.nextKeyView = sizeDropdown
+        sizeDropdown.nextKeyView = showLunarCheckbox
+        showLunarCheckbox.nextKeyView = showUndatedRemindersCheckbox
+        showUndatedRemindersCheckbox.nextKeyView = dateModuleCheckbox
+        dateModuleCheckbox.nextKeyView = tasksModuleCheckbox
+        tasksModuleCheckbox.nextKeyView = eventsModuleCheckbox
+        eventsModuleCheckbox.nextKeyView = inboxModuleCheckbox
+        inboxModuleCheckbox.nextKeyView = quickAddModuleCheckbox
+        quickAddModuleCheckbox.nextKeyView = toggleDockRecorder
+        toggleDockRecorder.nextKeyView = quickAddRecorder
+        quickAddRecorder.nextKeyView = quickCaptureRecorder
     }
 
     private lazy var generalContent: NSView = {

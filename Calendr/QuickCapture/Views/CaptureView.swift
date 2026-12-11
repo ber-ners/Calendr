@@ -104,6 +104,9 @@ final class CaptureView: EdgeDockFlippedView, NSTextFieldDelegate {
     private func setupView() {
         wantsLayer = true
         clipsToBounds = true
+        setAccessibilityRole(.group)
+        setAccessibilityLabel(Strings.Inbox.quickCapture)
+        setAccessibilityIdentifier("quickCapture.view")
 
         _ = rootStack
             .with(alignment: .leading)
@@ -144,6 +147,9 @@ final class CaptureView: EdgeDockFlippedView, NSTextFieldDelegate {
         inputField.focusRingType = .default
         inputField.drawsBackground = true
         inputField.placeholderString = "Capture a thought, URL, or #tag..."
+        inputField.setAccessibilityLabel(Strings.Inbox.quickCapture)
+        inputField.setAccessibilityHelp(Strings.Inbox.captureHint)
+        inputField.setAccessibilityIdentifier("quickCapture.inputField")
         inputField.translatesAutoresizingMaskIntoConstraints = false
         inputField.heightAnchor.constraint(greaterThanOrEqualToConstant: 30).isActive = true
         inputField.onMouseDownFocusRequest = { [weak self] responder in
@@ -177,6 +183,11 @@ final class CaptureView: EdgeDockFlippedView, NSTextFieldDelegate {
         saveButton.keyEquivalent = "\r"
         saveButton.target = self
         saveButton.action = #selector(handleSaveTapped)
+        saveButton.setAccessibilityLabel("Save capture")
+        saveButton.setAccessibilityHelp("Saves the note to your Margin Inbox")
+        saveButton.setAccessibilityIdentifier("quickCapture.saveButton")
+        inputField.nextKeyView = saveButton
+        saveButton.nextKeyView = inputField
 
         let footerRow = NSStackView(views: [hintsLabel, NSView(), saveButton])
             .with(alignment: .centerY)

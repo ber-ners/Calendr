@@ -74,6 +74,8 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
         self.nextEvent = state.nextEvent
 
         countBadge.stringValue = state.remainingTodayCount > 0 ? "\(state.remainingTodayCount) left" : "Free"
+        countBadge.setAccessibilityLabel("Remaining events")
+        countBadge.setAccessibilityValue(countBadge.stringValue)
 
         permissionCard.isHidden = hasCalendarAccess
         scrollContainer.scrollView.isHidden = !hasCalendarAccess
@@ -85,6 +87,14 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
                 upNextTime.stringValue = formattedTimeRange(for: next)
                 upNextCountdown.stringValue = state.nextEventCountdownText ?? ""
                 upNextCountdown.isHidden = state.nextEventCountdownText == nil
+
+                let countdownSuffix = state.nextEventCountdownText.map { ", \($0)" } ?? ""
+                upNextCard.setAccessibilityElement(true)
+                upNextCard.setAccessibilityRole(.button)
+                upNextCard.setAccessibilityLabel("Up Next: \(next.title)")
+                upNextCard.setAccessibilityValue("\(upNextTime.stringValue)\(countdownSuffix)")
+                upNextCard.setAccessibilityHelp("Opens event details")
+                upNextCard.setAccessibilityIdentifier("edgeDock.events.upNext")
             } else {
                 upNextCard.isHidden = true
             }
@@ -102,6 +112,9 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
     private func setupView() {
         wantsLayer = true
         clipsToBounds = true
+        setAccessibilityRole(.group)
+        setAccessibilityLabel("Events")
+        setAccessibilityIdentifier("edgeDock.bubble.events")
 
         _ = rootStack
             .with(alignment: .leading)
@@ -239,6 +252,9 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
         titleButton.target = self
         titleButton.action = #selector(handleOpenEvent(_:))
         titleButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        titleButton.setAccessibilityLabel("\(event.title), \(formattedStartLabel(for: event))")
+        titleButton.setAccessibilityHelp("Opens event details")
+        titleButton.setAccessibilityIdentifier("edgeDock.events.item.\(index)")
 
         let editButton = EdgeDockBubbleUI.makeSymbolButton(
             symbolName: "pencil",
@@ -249,6 +265,8 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
         editButton.target = self
         editButton.action = #selector(handleEditEvent(_:))
         editButton.setContentHuggingPriority(.required, for: .horizontal)
+        editButton.setAccessibilityLabel("Edit \(event.title)")
+        editButton.setAccessibilityIdentifier("edgeDock.events.edit.\(index)")
 
         return NSStackView(views: [dot, timeLabel, titleButton, NSView(), editButton])
             .with(alignment: .centerY)

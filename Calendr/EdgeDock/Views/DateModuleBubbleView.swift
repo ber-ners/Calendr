@@ -99,6 +99,9 @@ final class DateModuleBubbleView: EdgeDockFlippedView {
     private func setupView() {
         wantsLayer = true
         clipsToBounds = true
+        setAccessibilityRole(.group)
+        setAccessibilityLabel("Date")
+        setAccessibilityIdentifier("edgeDock.bubble.date")
 
         _ = rootStack
             .with(alignment: .leading)
@@ -135,6 +138,9 @@ final class DateModuleBubbleView: EdgeDockFlippedView {
 
         openCalendarButton.target = self
         openCalendarButton.action = #selector(handleOpenCalendarApp)
+        openCalendarButton.setAccessibilityLabel("Open Calendar App")
+        openCalendarButton.setAccessibilityHelp("Opens the Calendar app at the selected date")
+        openCalendarButton.setAccessibilityIdentifier("edgeDock.date.openCalendar")
 
         let headerRow = NSStackView(views: [dayNumberLabel, titleColumn, NSView(), openCalendarButton])
             .with(alignment: .centerY)
@@ -158,12 +164,22 @@ final class DateModuleBubbleView: EdgeDockFlippedView {
 
         prevDayButton.target = self
         prevDayButton.action = #selector(handlePreviousDay)
+        prevDayButton.setAccessibilityLabel("Previous Day")
+        prevDayButton.setAccessibilityIdentifier("edgeDock.date.previousDay")
 
         todayButton.target = self
         todayButton.action = #selector(handleToday)
+        todayButton.setAccessibilityLabel("Go to Today")
+        todayButton.setAccessibilityIdentifier("edgeDock.date.today")
 
         nextDayButton.target = self
         nextDayButton.action = #selector(handleNextDay)
+        nextDayButton.setAccessibilityLabel("Next Day")
+        nextDayButton.setAccessibilityIdentifier("edgeDock.date.nextDay")
+
+        openCalendarButton.nextKeyView = prevDayButton
+        prevDayButton.nextKeyView = todayButton
+        todayButton.nextKeyView = nextDayButton
 
         let navRow = NSStackView(views: [navMonthLabel, NSView(), prevDayButton, todayButton, nextDayButton])
             .with(alignment: .centerY)
@@ -251,6 +267,17 @@ final class DateModuleBubbleView: EdgeDockFlippedView {
                 button.action = #selector(handleDayCellTap(_:))
                 button.translatesAutoresizingMaskIntoConstraints = false
                 button.heightAnchor.constraint(equalToConstant: 22).isActive = true
+
+                let dateFormatter = DateFormatter()
+                dateFormatter.calendar = calendar
+                dateFormatter.dateStyle = .full
+                dateFormatter.timeStyle = .none
+                var accessibilityParts = [dateFormatter.string(from: cellDate)]
+                if isToday { accessibilityParts.append("Today") }
+                if isSelected { accessibilityParts.append("Selected") }
+                button.setAccessibilityLabel(accessibilityParts.joined(separator: ", "))
+                button.setAccessibilitySelected(isSelected)
+                button.setAccessibilityIdentifier("edgeDock.date.day.\(dayNumber)")
 
                 if isSelected {
                     button.layer?.backgroundColor = NSColor.systemRed.cgColor

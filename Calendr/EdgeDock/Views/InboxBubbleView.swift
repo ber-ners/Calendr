@@ -109,6 +109,8 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
         }
 
         pendingBadge.stringValue = pendingText
+        pendingBadge.setAccessibilityLabel("Pending captures")
+        pendingBadge.setAccessibilityValue(pendingText)
         rebuildRows()
         applyAppearance()
         invalidateIntrinsicContentSize()
@@ -191,6 +193,9 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
     private func setupView() {
         wantsLayer = true
         clipsToBounds = true
+        setAccessibilityRole(.group)
+        setAccessibilityLabel(Strings.Inbox.title)
+        setAccessibilityIdentifier("edgeDock.bubble.inbox")
 
         _ = rootStack
             .with(alignment: .leading)
@@ -222,6 +227,9 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
         searchField.sendsSearchStringImmediately = true
         searchField.target = self
         searchField.action = #selector(searchQueryChanged)
+        searchField.setAccessibilityLabel("Search Inbox")
+        searchField.setAccessibilityHelp("Filter inbox captures by keyword")
+        searchField.setAccessibilityIdentifier("edgeDock.inbox.searchField")
         searchField.onMouseDownFocusRequest = { [weak self] responder in
             self?.onFocusRequest?(responder)
         }
@@ -241,6 +249,10 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
         quickAddField.focusRingType = .default
         quickAddField.drawsBackground = true
         quickAddField.placeholderString = "Quick capture to Inbox..."
+        quickAddField.setAccessibilityLabel("Quick capture to Inbox")
+        quickAddField.setAccessibilityHelp("Type a note, URL, or #tag and press Return to save")
+        quickAddField.setAccessibilityIdentifier("edgeDock.inbox.quickAddField")
+        searchField.nextKeyView = quickAddField
         quickAddField.onMouseDownFocusRequest = { [weak self] responder in
             self?.onFocusRequest?(responder)
         }
@@ -332,6 +344,8 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
             editField.font = .systemFont(ofSize: 12)
             editField.drawsBackground = true
             editField.stringValue = item.text
+            editField.setAccessibilityLabel("Edit capture")
+            editField.setAccessibilityIdentifier("edgeDock.inbox.editField.\(index)")
             editField.onMouseDownFocusRequest = { [weak self] responder in
                 self?.onFocusRequest?(responder)
             }
@@ -370,6 +384,8 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
                 linkButton.imagePosition = .imageLeading
                 linkButton.toolTip = url.absoluteString
                 linkButton.identifier = NSUserInterfaceItemIdentifier(url.absoluteString)
+                linkButton.setAccessibilityLabel("Open link \(url.host ?? url.absoluteString)")
+                linkButton.setAccessibilityIdentifier("edgeDock.inbox.link.\(index)")
                 linkButton.target = self
                 linkButton.action = #selector(handleOpenURL(_:))
                 metaRow.addArrangedSubview(linkButton)
@@ -399,25 +415,35 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
         editButton.tag = index
         editButton.target = self
         editButton.action = #selector(handleEditButton(_:))
+        editButton.setAccessibilityLabel("Edit capture")
+        editButton.setAccessibilityIdentifier("edgeDock.inbox.edit.\(index)")
 
         let reminderButton = EdgeDockBubbleUI.makePillButton(title: "-> Task", fontSize: 10, weight: .medium)
         reminderButton.tag = index
         reminderButton.target = self
         reminderButton.action = #selector(handleConvertToReminder(_:))
+        reminderButton.setAccessibilityLabel("Convert to Task")
+        reminderButton.setAccessibilityHelp("Converts this capture to a reminder")
+        reminderButton.setAccessibilityIdentifier("edgeDock.inbox.toTask.\(index)")
 
         let eventButton = EdgeDockBubbleUI.makePillButton(title: "-> Event", fontSize: 10, weight: .medium)
         eventButton.tag = index
         eventButton.target = self
         eventButton.action = #selector(handleConvertToEvent(_:))
+        eventButton.setAccessibilityLabel("Convert to Event")
+        eventButton.setAccessibilityHelp("Converts this capture to a calendar event")
+        eventButton.setAccessibilityIdentifier("edgeDock.inbox.toEvent.\(index)")
 
         let archiveButton = EdgeDockBubbleUI.makeSymbolButton(
             symbolName: item.isArchived ? "tray.and.arrow.up" : "archivebox",
-            accessibilityDescription: "Archive",
+            accessibilityDescription: item.isArchived ? "Unarchive" : "Archive",
             pointSize: 10.5
         )
         archiveButton.tag = index
         archiveButton.target = self
         archiveButton.action = #selector(handleArchiveItem(_:))
+        archiveButton.setAccessibilityLabel(item.isArchived ? "Unarchive capture" : "Archive capture")
+        archiveButton.setAccessibilityIdentifier("edgeDock.inbox.archive.\(index)")
 
         let deleteButton = EdgeDockBubbleUI.makeSymbolButton(
             symbolName: "trash",
@@ -428,6 +454,8 @@ final class InboxBubbleView: EdgeDockFlippedView, NSTextFieldDelegate, NSSearchF
         deleteButton.tag = index
         deleteButton.target = self
         deleteButton.action = #selector(handleDeleteItem(_:))
+        deleteButton.setAccessibilityLabel("Delete capture")
+        deleteButton.setAccessibilityIdentifier("edgeDock.inbox.delete.\(index)")
 
         let actionRow = NSStackView(views: [
             timeLabel,
