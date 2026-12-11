@@ -27,6 +27,9 @@ struct EventModel: Equatable {
     let attachments: [Attachment]
     let flagged: Bool
     let tags: [String]
+    private(set) var alertOffset: TimeInterval? = nil
+    /// Undated reminders carry a reference date in start and end for display compatibility.
+    private(set) var isUndated = false
 }
 
 enum EventStatus: Comparable {

@@ -22,7 +22,7 @@ struct EventEditorView: ViewModelView {
 
         VStack(alignment: .leading, spacing: EditorMetrics.sectionSpacing) {
 
-            EditorHeader(title: Strings.Event.Editor.headline) {
+            EditorHeader(title: viewModel.isEditing ? Strings.Event.Editor.editHeadline : Strings.Event.Editor.headline) {
                 CalendarPicker(
                     calendarSections: viewModel.calendarSections,
                     selectedCalendarId: $viewModel.selectedCalendarId,

@@ -24,6 +24,21 @@ typealias CreateEventArgs = (
     alertOffset: TimeInterval?,
     timeZone: TimeZone
 )
+typealias UpdateReminderArgs = (id: String, title: String, calendar: String, date: Date, isAllDay: Bool, notes: String?)
+typealias UpdateEventArgs = (
+    id: String,
+    occurrenceDate: Date,
+    title: String,
+    calendar: String,
+    start: Date,
+    end: Date,
+    isAllDay: Bool,
+    location: String?,
+    url: URL?,
+    notes: String?,
+    alertOffset: TimeInterval?,
+    timeZone: TimeZone
+)
 typealias EventsArgs = (start: Date, end: Date, calendars: [String])
 typealias DeleteEventArgs = (id: String, date: Date, scope: EventDeletionScope)
 
@@ -34,6 +49,8 @@ class MockCalendarServiceProvider: CalendarServiceProviding {
     let (spyEventsObservable, spyEventsObserver) = PublishSubject<EventsArgs>.pipe()
     let (spyCreateReminderObservable, spyCreateReminderObserver) = PublishSubject<CreateReminderArgs>.pipe()
     let (spyCreateEventObservable, spyCreateEventObserver) = PublishSubject<CreateEventArgs>.pipe()
+    let (spyUpdateReminderObservable, spyUpdateReminderObserver) = PublishSubject<UpdateReminderArgs>.pipe()
+    let (spyUpdateEventObservable, spyUpdateEventObserver) = PublishSubject<UpdateEventArgs>.pipe()
     let (spyCompleteReminderObservable, spyCompleteReminderObserver) = PublishSubject<Bool>.pipe()
     let (spyRescheduleReminderObservable, spyRescheduleReminderObserver) = PublishSubject<RescheduleReminderArgs>.pipe()
     let (spyChangeEventStatusObservable, spyChangeEventStatusObserver) = PublishSubject<EventStatus>.pipe()
@@ -44,6 +61,9 @@ class MockCalendarServiceProvider: CalendarServiceProviding {
     var m_events: [EventModel]
     var m_calendars: [CalendarModel]
     var m_defaultCalendarId: String?
+    var m_undatedReminders: [EventModel] = []
+    var m_hasCalendarAccess = true
+    var m_hasReminderAccess = true
     let dateProvider: DateProviding?
 
     init(
@@ -69,6 +89,29 @@ class MockCalendarServiceProvider: CalendarServiceProviding {
         m_calendars.first { $0.id == m_defaultCalendarId }
     }
 
+    func hasAccess(to entityType: CalendarEntityType) -> Bool {
+        entityType == .event ? m_hasCalendarAccess : m_hasReminderAccess
+    }
+
+    func dueAndOverdueReminders(on date: Date, calendars: [String]) -> Single<[EventModel]> {
+        guard m_hasReminderAccess, !calendars.isEmpty else { return .just([]) }
+        let calendar = dateProvider?.calendar ?? .gregorian
+        let day = calendar.dateInterval(of: .day, for: date)!
+
+        return .just(m_events.filter {
+            guard case .reminder(let completed) = $0.type else { return false }
+            return !$0.isUndated && ($0.calendar.id.isEmpty || calendars.contains($0.calendar.id))
+                && $0.start < day.end && (!completed || $0.start >= day.start)
+        })
+    }
+
+    func undatedIncompleteReminders(calendars: [String]) -> Single<[EventModel]> {
+        guard m_hasReminderAccess, !calendars.isEmpty else { return .just([]) }
+        return .just(m_undatedReminders.filter {
+            $0.type == .reminder(completed: false) && ($0.calendar.id.isEmpty || calendars.contains($0.calendar.id))
+        })
+    }
+
     func events(from start: Date, to end: Date, calendars: [String]) -> Single<[EventModel]> {
         spyEventsObserver.onNext((start, end, calendars))
 
@@ -88,6 +131,15 @@ class MockCalendarServiceProvider: CalendarServiceProviding {
         }
 
         return .just(events)
+    }
+
+    func calendarEvents(from start: Date, to end: Date, calendars: [String]) -> Single<[EventModel]> {
+        guard m_hasCalendarAccess, !calendars.isEmpty else { return .just([]) }
+        spyEventsObserver.onNext((start, end, calendars))
+        return .just(m_events.filter {
+            !$0.type.isReminder && ($0.calendar.id.isEmpty || calendars.contains($0.calendar.id))
+                && $0.start < end && ($0.end > start || $0.start >= start)
+        })
     }
 
     func completeReminder(id: String, complete: Bool) -> Completable {
@@ -128,6 +180,29 @@ class MockCalendarServiceProvider: CalendarServiceProviding {
         timeZone: TimeZone
     ) -> Completable {
         spyCreateEventObserver.onNext((title, calendar, start, end, isAllDay, location, url, notes, alertOffset, timeZone))
+        return .empty()
+    }
+
+    func updateReminder(id: String, title: String, calendar: String, date: Date, isAllDay: Bool, notes: String?) -> Completable {
+        spyUpdateReminderObserver.onNext((id, title, calendar, date, isAllDay, notes))
+        return .empty()
+    }
+
+    func updateEvent(
+        id: String,
+        occurrenceDate: Date,
+        title: String,
+        calendar: String,
+        start: Date,
+        end: Date,
+        isAllDay: Bool,
+        location: String?,
+        url: URL?,
+        notes: String?,
+        alertOffset: TimeInterval?,
+        timeZone: TimeZone
+    ) -> Completable {
+        spyUpdateEventObserver.onNext((id, occurrenceDate, title, calendar, start, end, isAllDay, location, url, notes, alertOffset, timeZone))
         return .empty()
     }
 }

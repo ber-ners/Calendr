@@ -148,6 +148,7 @@
 "editor.confirm.discard" = "Отменить все изменения";
 
 //"event.editor.headline" = "New Event";
+//"event.editor.edit_headline" = "Edit Event";
 //"event.editor.start" = "Start";
 //"event.editor.end" = "End";
 //"event.editor.time_zone" = "Time Zone";
@@ -168,6 +169,7 @@
 //"event.editor.alert.2_days_before" = "2 days before";
 
 "reminder.editor.headline" = "Новое Напоминание";
+//"reminder.editor.edit_headline" = "Edit Reminder";
 
 "map_black_list.headline" = "Скрывать карту, если в названии места есть одно из этих слов";
 "map_black_list.new_item_text" = "Новый элемент";

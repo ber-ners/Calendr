@@ -291,6 +291,18 @@ class MainViewController: NSViewController {
         fatalError("init(coder:) has not been implemented")
     }
 
+    func makeEdgeDockViewModel(scheduler: SchedulerType, refreshScheduler: SchedulerType) -> EdgeDockViewModel {
+        EdgeDockViewModel(
+            calendarService: calendarService,
+            dateProvider: dateProvider,
+            settings: settingsViewModel,
+            enabledCalendarIDs: calendarListViewModel.enabledCalendars,
+            workspace: workspace,
+            scheduler: scheduler,
+            refreshScheduler: refreshScheduler
+        )
+    }
+
     // MARK: - Lifecycle
 
     override func viewDidLoad() {

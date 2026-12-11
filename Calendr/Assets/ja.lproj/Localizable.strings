@@ -146,6 +146,7 @@
 "editor.confirm.discard" = "変更を破棄";
 
 "event.editor.headline" = "新規予定";
+//"event.editor.edit_headline" = "Edit Event";
 "event.editor.start" = "開始";
 "event.editor.end" = "終了";
 "event.editor.time_zone" = "タイムゾーン";
@@ -166,6 +167,7 @@
 "event.editor.alert.2_days_before" = "2日前";
 
 "reminder.editor.headline" = "新規リマインダー";
+//"reminder.editor.edit_headline" = "Edit Reminder";
 
 "map_black_list.headline" = "以下の語が含まれる場合に地図を非表示にする";
 "map_black_list.new_item_text" = "新規除外ワード";

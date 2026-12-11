@@ -93,8 +93,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         setUpEditShortcuts()
         setUpResignFocus()
 
-        edgeDockController = EdgeDockController()
-        edgeDockController?.start()
+        if let viewController {
+            let viewModel = viewController.makeEdgeDockViewModel(
+                scheduler: MainScheduler.instance,
+                refreshScheduler: MainScheduler.instance
+            )
+            let dock = EdgeDockController(viewModel: viewModel, placementStore: .init(localStorage: localStorage))
+            edgeDockController = dock
+            viewModel.isEnabled
+                .subscribe(onNext: { [weak dock] enabled in
+                    if enabled {
+                        dock?.start()
+                    } else {
+                        dock?.stop()
+                    }
+                })
+                .disposed(by: disposeBag)
+        }
 
         notificationProvider.notificationTap
             .map(true)

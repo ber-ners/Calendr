@@ -38,17 +38,35 @@ class ReminderEditorViewModel: HostingWindowControllerDelegate {
     }
 
     private let calendarService: CalendarServiceProviding
+    private let editingEvent: EventModel?
+    private let initialDueDate: Date
     private let scheduler: ImmediateSchedulerType
 
     private let disposeBag = DisposeBag()
 
-    init(dueDate: Date, calendarService: CalendarServiceProviding, scheduler: ImmediateSchedulerType) {
-        self.dueDate = dueDate
+    init(
+        dueDate: Date,
+        calendarService: CalendarServiceProviding,
+        scheduler: ImmediateSchedulerType,
+        editingEvent: EventModel? = nil
+    ) {
+        let initialDueDate = editingEvent.flatMap { $0.isUndated ? nil : $0.start } ?? dueDate
+        self.dueDate = initialDueDate
+        self.initialDueDate = initialDueDate
+        self.editingEvent = editingEvent
         self.calendarService = calendarService
         self.scheduler = scheduler
 
+        if let editingEvent {
+            title = editingEvent.title
+            isAllDay = editingEvent.isAllDay
+            notes = editingEvent.notes ?? ""
+        }
+
         loadCalendars()
     }
+
+    var isEditing: Bool { editingEvent != nil }
 
     var onCloseConfirmed: (() -> Void)?
 
@@ -63,36 +81,57 @@ class ReminderEditorViewModel: HostingWindowControllerDelegate {
     }
 
     var hasValidInput: Bool {
-        title.isNotBlank
+        title.isNotBlank && (!isEditing || selectedCalendarId != nil)
     }
 
     func saveReminder() {
         guard hasValidInput, let selectedCalendarId else { return }
 
-        calendarService.createReminder(
-            title: title,
-            calendar: selectedCalendarId,
-            date: dueDate,
-            isAllDay: isAllDay,
-            notes: notes.trimmed.notEmpty
-        )
-        .observe(on: scheduler)
-        .subscribe(onCompleted: { [weak self] in
-            self?.confirmClose()
-        }, onError: { [weak self] error in
-            self?.error = error.unexpected
-        })
-        .disposed(by: disposeBag)
+        let save: Completable
+        if let editingEvent {
+            save = calendarService.updateReminder(
+                id: editingEvent.id,
+                title: title,
+                calendar: selectedCalendarId,
+                date: dueDate,
+                isAllDay: isAllDay,
+                notes: notes == (editingEvent.notes ?? "") ? editingEvent.notes : notes.trimmed.notEmpty
+            )
+        } else {
+            save = calendarService.createReminder(
+                title: title,
+                calendar: selectedCalendarId,
+                date: dueDate,
+                isAllDay: isAllDay,
+                notes: notes.trimmed.notEmpty
+            )
+        }
+        save.observe(on: scheduler)
+            .subscribe(onCompleted: { [weak self] in
+                self?.confirmClose()
+            }, onError: { [weak self] error in
+                self?.error = error.unexpected
+            })
+            .disposed(by: disposeBag)
     }
 
     func requestWindowClose() -> Bool {
-        if [title, notes].contains(where: \.isNotBlank) {
+        if hasUnsavedChanges {
             isCloseConfirmationVisible = true
         }
         return !isCloseConfirmationVisible
     }
 
     // MARK: - Private
+
+    private var hasUnsavedChanges: Bool {
+        guard let editingEvent else {
+            return [title, notes].contains(where: \.isNotBlank)
+        }
+        return title != editingEvent.title || notes != (editingEvent.notes ?? "")
+            || dueDate != initialDueDate || isAllDay != editingEvent.isAllDay
+            || selectedCalendarId.map { $0 != editingEvent.calendar.id } == true
+    }
 
     private func loadCalendars() {
 
@@ -109,6 +148,11 @@ class ReminderEditorViewModel: HostingWindowControllerDelegate {
     private func setupCalendars(_ calendars: [CalendarModel]) {
 
         calendarSections = calendars.groupedByAccount()
+
+        if let editingEvent {
+            selectedCalendarId = calendars.first { $0.id == editingEvent.calendar.id }?.id
+            return
+        }
 
         let defaultId = calendarService.defaultCalendar(forNew: .reminder)?.id
 

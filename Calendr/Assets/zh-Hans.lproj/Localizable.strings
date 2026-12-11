@@ -146,6 +146,7 @@
 "editor.confirm.discard" = "放弃所有更改";
 
 //"event.editor.headline" = "New Event";
+"event.editor.edit_headline" = "编辑日程";
 //"event.editor.start" = "Start";
 //"event.editor.end" = "End";
 //"event.editor.time_zone" = "Time Zone";
@@ -166,6 +167,7 @@
 //"event.editor.alert.2_days_before" = "2 days before";
 
 "reminder.editor.headline" = "新的提醒事项";
+"reminder.editor.edit_headline" = "编辑提醒事项";
 
 "map_black_list.headline" = "当地点包含以下词语时不显示地图";
 "map_black_list.new_item_text" = "新增项";

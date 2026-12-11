@@ -146,6 +146,7 @@
 "editor.confirm.discard" = "ביטול כל השינויים";
 
 //"event.editor.headline" = "New Event";
+//"event.editor.edit_headline" = "Edit Event";
 //"event.editor.start" = "Start";
 //"event.editor.end" = "End";
 //"event.editor.time_zone" = "Time Zone";
@@ -166,6 +167,7 @@
 //"event.editor.alert.2_days_before" = "2 days before";
 
 "reminder.editor.headline" = "תזכורת חדשה";
+//"reminder.editor.edit_headline" = "Edit Reminder";
 
 "map_black_list.headline" = "הסתר מפה אם המיקום מכיל אחת מהמילים האלה";
 "map_black_list.new_item_text" = "פריט חדש";

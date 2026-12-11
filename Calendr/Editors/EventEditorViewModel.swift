@@ -80,6 +80,8 @@ class EventEditorViewModel: HostingWindowControllerDelegate {
     }
 
     private let calendarService: CalendarServiceProviding
+    private let editingEvent: EventModel?
+    private let editingEndDate: Date?
     private let dateProvider: DateProviding
     private let naturalLanguageEventInputEnabled: Bool
     private let naturalLanguageEventInputLanguage: EventTitleParserLanguage
@@ -109,21 +111,38 @@ class EventEditorViewModel: HostingWindowControllerDelegate {
         dateProvider: DateProviding,
         calendarService: CalendarServiceProviding,
         settings: EventEditorSettings,
-        scheduler: ImmediateSchedulerType
+        scheduler: ImmediateSchedulerType,
+        editingEvent: EventModel? = nil
     ) {
         self.dateProvider = dateProvider
+        self.editingEvent = editingEvent
         let defaultDuration: TimeInterval = 3600
-        self.startDate = startDate
-        self.eventDuration = defaultDuration
-        self.endDate = startDate.addingTimeInterval(defaultDuration)
+        let timeZone = editingEvent?.timeZone ?? dateProvider.calendar.timeZone
+        let calendar = dateProvider.calendar.with(timeZone: timeZone)
+        let editingEndDate = editingEvent.map { editorEndDate(for: $0, calendar: calendar) }
+        self.editingEndDate = editingEndDate
+        self.startDate = editingEvent?.start ?? startDate
+        self.eventDuration = editingEvent.map { $0.end.timeIntervalSince($0.start) } ?? defaultDuration
+        self.endDate = editingEndDate ?? startDate.addingTimeInterval(defaultDuration)
         self.calendarService = calendarService
-        self.naturalLanguageEventInputEnabled = settings.naturalLanguageEventInputEnabled.lastValue() ?? false
+        self.naturalLanguageEventInputEnabled = editingEvent == nil && (settings.naturalLanguageEventInputEnabled.lastValue() ?? false)
         self.naturalLanguageEventInputLanguage = settings.naturalLanguageEventInputLanguage.lastValue() ?? .english
         self.scheduler = scheduler
-        self.selectedTimeZoneIdentifier = dateProvider.calendar.timeZone.identifier
+        self.selectedTimeZoneIdentifier = timeZone.identifier
+
+        if let editingEvent {
+            title = editingEvent.title
+            isAllDay = editingEvent.isAllDay
+            location = editingEvent.location ?? ""
+            url = editingEvent.url?.absoluteString ?? ""
+            notes = editingEvent.notes ?? ""
+            selectedAlert = alertOption(for: editingEvent.alertOffset)
+        }
 
         loadCalendars()
     }
+
+    var isEditing: Bool { editingEvent != nil }
 
     var onCloseConfirmed: (() -> Void)?
 
@@ -161,31 +180,60 @@ class EventEditorViewModel: HostingWindowControllerDelegate {
     }
 
     var hasUnsavedChanges: Bool {
-        [title, location, url, notes].contains(where: \.isNotBlank)
+        guard let editingEvent else {
+            return [title, location, url, notes].contains(where: \.isNotBlank)
+        }
+        return title != editingEvent.title || startDate != editingEvent.start || endDate != editingEndDate
+            || isAllDay != editingEvent.isAllDay || (editingEvent.location ?? "") != location
+            || (editingEvent.url?.absoluteString ?? "") != url || (editingEvent.notes ?? "") != notes
+            || selectedCalendarId.map { $0 != editingEvent.calendar.id } == true
+            || selectedAlert != alertOption(for: editingEvent.alertOffset)
+            || selectedTimeZone != (editingEvent.timeZone ?? dateProvider.calendar.timeZone)
     }
 
     func saveEvent() {
         guard hasValidInput, let selectedCalendarId else { return }
 
-        calendarService.createEvent(
-            title: cleanTitle,
-            calendar: selectedCalendarId,
-            start: startDate,
-            end: endDate,
-            isAllDay: isAllDay,
-            location: location.trimmed.notEmpty,
-            url: parsedUrl,
-            notes: notes.trimmed.notEmpty,
-            alertOffset: selectedAlert.relativeOffset,
-            timeZone: selectedTimeZone
-        )
-        .observe(on: scheduler)
-        .subscribe(onCompleted: { [weak self] in
-            self?.confirmClose()
-        }, onError: { [weak self] error in
-            self?.error = error.unexpected
-        })
-        .disposed(by: disposeBag)
+        let save: Completable
+        if let editingEvent {
+            let alertOffset = selectedAlert == alertOption(for: editingEvent.alertOffset)
+                ? editingEvent.alertOffset : selectedAlert.relativeOffset
+            save = calendarService.updateEvent(
+                id: editingEvent.id,
+                occurrenceDate: editingEvent.start,
+                title: title == editingEvent.title ? editingEvent.title : cleanTitle,
+                calendar: selectedCalendarId,
+                start: startDate,
+                end: endDate,
+                isAllDay: isAllDay,
+                location: location == (editingEvent.location ?? "") ? editingEvent.location : location.trimmed.notEmpty,
+                url: url == (editingEvent.url?.absoluteString ?? "") ? editingEvent.url : parsedUrl,
+                notes: notes == (editingEvent.notes ?? "") ? editingEvent.notes : notes.trimmed.notEmpty,
+                alertOffset: alertOffset,
+                timeZone: selectedTimeZone
+            )
+        } else {
+            save = calendarService.createEvent(
+                title: cleanTitle,
+                calendar: selectedCalendarId,
+                start: startDate,
+                end: endDate,
+                isAllDay: isAllDay,
+                location: location.trimmed.notEmpty,
+                url: parsedUrl,
+                notes: notes.trimmed.notEmpty,
+                alertOffset: selectedAlert.relativeOffset,
+                timeZone: selectedTimeZone
+            )
+        }
+
+        save.observe(on: scheduler)
+            .subscribe(onCompleted: { [weak self] in
+                self?.confirmClose()
+            }, onError: { [weak self] error in
+                self?.error = error.unexpected
+            })
+            .disposed(by: disposeBag)
     }
 
     func requestWindowClose() -> Bool {
@@ -669,6 +717,11 @@ class EventEditorViewModel: HostingWindowControllerDelegate {
 
         calendarSections = calendars.groupedByAccount()
 
+        if let editingEvent {
+            selectedCalendarId = calendars.first { $0.id == editingEvent.calendar.id }?.id
+            return
+        }
+
         let defaultId = calendarService.defaultCalendar(forNew: .event)?.id
 
         if let defaultId, calendars.contains(where: { $0.id == defaultId }) {
@@ -680,6 +733,18 @@ class EventEditorViewModel: HostingWindowControllerDelegate {
 
         parseTitleInstructions()
     }
+}
+
+private func editorEndDate(for event: EventModel, calendar: Calendar) -> Date {
+    guard event.isAllDay, event.end > event.start, event.end == calendar.startOfDay(for: event.end) else {
+        return event.end
+    }
+    // EventKit stores an exclusive end, while the all-day editor shows the last included day.
+    return calendar.startOfDay(for: event.end.addingTimeInterval(-1))
+}
+
+private func alertOption(for offset: TimeInterval?) -> EventAlert {
+    EventAlert.allCases.first { $0.relativeOffset == offset } ?? .none
 }
 
 private struct ParserAllDayRestoreState {

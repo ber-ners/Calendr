@@ -52,30 +52,37 @@ final class EdgeDockPlacementStore {
         }
     }
 
-    private static let key = "Margin.EdgeDock"
+    static let storageKey = "Margin.EdgeDock"
     let defaults: UserDefaults
+    private let localStorage: LocalStorageProvider
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, localStorage: LocalStorageProvider? = nil) {
         self.defaults = defaults
+        self.localStorage = localStorage ?? LocalStorageProvider(storage: defaults)
     }
 
     var settings: Settings {
         get {
             let values = values
             return Settings(
-                mode: (values["mode"] as? String).flatMap(EdgeDockMode.init(rawValue:)) ?? .autoHide,
-                placement: Placement(values),
-                size: (values["size"] as? String).flatMap(EdgeDockSize.init(rawValue:)) ?? .medium,
+                mode: EdgeDockMode(rawValue: localStorage.edgeDockMode) ?? .autoHide,
+                placement: Placement(
+                    side: EdgeDockSide(rawValue: localStorage.edgeDockSide) ?? .right,
+                    offset: values["offset"] as? Double ?? EdgeDockGeometry.defaultOffset,
+                    floatingX: values["floatingX"] as? Double
+                ),
+                size: EdgeDockSize(rawValue: localStorage.edgeDockSize) ?? .medium,
                 customScale: values["customScale"] as? Double ?? 1
             )
         }
         set {
             var values = values
-            values.merge(newValue.placement.values) { _, replacement in replacement }
+            values["offset"] = newValue.placement.offset
             values["floatingX"] = newValue.placement.floatingX
-            values["mode"] = newValue.mode.rawValue
-            values["size"] = newValue.size.rawValue
             values["customScale"] = newValue.customScale
+            localStorage.edgeDockMode = newValue.mode.rawValue
+            localStorage.edgeDockSide = newValue.placement.side.rawValue
+            localStorage.edgeDockSize = newValue.size.rawValue
             save(values)
         }
     }
@@ -101,11 +108,11 @@ final class EdgeDockPlacementStore {
     }
 
     private var values: [String: Any] {
-        defaults.dictionary(forKey: Self.key) ?? [:]
+        defaults.dictionary(forKey: Self.storageKey) ?? [:]
     }
 
     private func save(_ values: [String: Any]) {
-        defaults.set(values, forKey: Self.key)
+        defaults.set(values, forKey: Self.storageKey)
     }
 }
 

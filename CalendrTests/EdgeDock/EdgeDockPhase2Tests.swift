@@ -97,4 +97,33 @@ struct EdgeDockPhase2Tests {
         #expect(reopened.placement(for: 34) == .init(side: .right, offset: 0.9, floatingX: 0.42))
         #expect(reopened.preferredDisplayID == 34)
     }
+
+    @Test func dashboardPrefsMigrateGlobalPlacementAndPreserveDisplayOverrides() throws {
+        let suite = "Margin.EdgeDockPrefsTests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set([
+            "mode": "always", "side": "left", "size": "large", "offset": 0.7,
+            "displays": ["12": ["side": "right", "offset": 0.1]]
+        ], forKey: EdgeDockPlacementStore.storageKey)
+        let storage = LocalStorageProvider(storage: defaults)
+        storage.edgeDockMode = "autoHide"
+
+        registerDefaultPrefs(in: storage, calendar: .gregorian, preferredLocalizations: ["zh-Hant-TW"])
+
+        #expect(storage.edgeDockEnabled)
+        #expect(storage.edgeDockMode == "autoHide")
+        #expect(storage.edgeDockSide == "left")
+        #expect(storage.edgeDockSize == "large")
+        #expect(storage.edgeDockShowLunar)
+        #expect(!storage.edgeDockShowUndatedReminders)
+        #expect(storage.edgeDockEnabledModules == ["date", "tasks", "events", "quickAdd"])
+
+        let placementStore = EdgeDockPlacementStore(defaults: defaults)
+        #expect(placementStore.settings.mode == .autoHide)
+        #expect(placementStore.placement(for: nil) == .init(side: .left, offset: 0.7))
+        #expect(placementStore.placement(for: 12) == .init(side: .right, offset: 0.1))
+        storage.edgeDockSize = "small"
+        #expect(placementStore.settings.size == .small)
+    }
 }

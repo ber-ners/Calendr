@@ -146,6 +146,7 @@
 "editor.confirm.discard" = "모든 변경 사항 버리기";
 
 "event.editor.headline" = "새 일정";
+//"event.editor.edit_headline" = "Edit Event";
 "event.editor.start" = "시작";
 "event.editor.end" = "종료";
 "event.editor.time_zone" = "시간대";
@@ -166,6 +167,7 @@
 "event.editor.alert.2_days_before" = "2일 전";
 
 "reminder.editor.headline" = "새 미리 알림";
+//"reminder.editor.edit_headline" = "Edit Reminder";
 
 "map_black_list.headline" = "위치에 다음 단어가 포함되면 지도 숨기기";
 "map_black_list.new_item_text" = "새 항목";

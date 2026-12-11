@@ -570,6 +570,68 @@ class EventEditorViewModelTests {
         #expect(lastValue?.calendar == "cal-2")
     }
 
+    @Test func editAllDayEventUsesOriginalOccurrenceAndInclusiveEnd() {
+        let originalCalendar = CalendarModel.make(id: "original")
+        let otherCalendar = CalendarModel.make(id: "default")
+        let start: Date = .make(year: 2026, month: 12, day: 11)
+        let exclusiveEnd: Date = .make(year: 2026, month: 12, day: 13)
+        let inclusiveEnd: Date = .make(year: 2026, month: 12, day: 12)
+        let event = EventModel.make(
+            id: "recurring",
+            start: start,
+            end: exclusiveEnd,
+            title: "Planning / Work",
+            location: "Office",
+            notes: "Bring agenda",
+            url: URL(string: "https://example.com"),
+            isAllDay: true,
+            calendar: originalCalendar,
+            timeZone: .utc,
+            hasRecurrenceRules: true,
+            alertOffset: -900
+        )
+        let service = MockCalendarServiceProvider(calendars: [otherCalendar, originalCalendar])
+        service.m_defaultCalendarId = otherCalendar.id
+        let dateProvider = MockDateProvider(calendar: .gregorian.with(timeZone: .utc), now: start)
+        let viewModel = EventEditorViewModel(
+            startDate: start,
+            dateProvider: dateProvider,
+            calendarService: service,
+            settings: MockEventEditorSettings(naturalLanguage: true),
+            scheduler: CurrentThreadScheduler.instance,
+            editingEvent: event
+        )
+
+        #expect(viewModel.isEditing)
+        #expect(viewModel.title == event.title)
+        #expect(viewModel.location == "Office")
+        #expect(viewModel.url == "https://example.com")
+        #expect(viewModel.notes == "Bring agenda")
+        #expect(viewModel.selectedCalendarId == "original")
+        #expect(viewModel.selectedAlert == .fifteenMinutesBefore)
+        #expect(viewModel.endDate == inclusiveEnd)
+        #expect(viewModel.requestWindowClose())
+
+        let movedStart: Date = .make(year: 2026, month: 12, day: 15)
+        viewModel.startDate = movedStart
+        #expect(!viewModel.requestWindowClose())
+
+        let bag = DisposeBag()
+        var args: UpdateEventArgs?
+        var didCreate = false
+        service.spyUpdateEventObservable.subscribe(onNext: { args = $0 }).disposed(by: bag)
+        service.spyCreateEventObservable.subscribe(onNext: { _ in didCreate = true }).disposed(by: bag)
+        viewModel.saveEvent()
+
+        #expect(args?.id == "recurring")
+        #expect(args?.occurrenceDate == start)
+        #expect(args?.start == movedStart)
+        #expect(args?.end == movedStart)
+        #expect(args?.title == event.title)
+        #expect(args?.alertOffset == -900)
+        #expect(!didCreate)
+    }
+
     // MARK: - Factory
 
     func makeViewModel(

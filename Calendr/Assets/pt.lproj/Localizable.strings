@@ -146,6 +146,7 @@
 "editor.confirm.discard" = "Descartar todas as alterações";
 
 "event.editor.headline" = "Novo Evento";
+//"event.editor.edit_headline" = "Edit Event";
 "event.editor.start" = "Início";
 "event.editor.end" = "Fim";
 "event.editor.time_zone" = "Fuso horário";
@@ -166,6 +167,7 @@
 "event.editor.alert.2_days_before" = "2 dias antes";
 
 "reminder.editor.headline" = "Novo Lembrete";
+//"reminder.editor.edit_headline" = "Edit Reminder";
 
 "map_black_list.headline" = "Ocultar mapa se o local contiver alguma destas palavras";
 "map_black_list.new_item_text" = "Novo Item";

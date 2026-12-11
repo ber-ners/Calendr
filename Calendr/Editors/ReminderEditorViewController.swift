@@ -22,7 +22,7 @@ struct ReminderEditorView: ViewModelView {
 
         VStack(alignment: .leading, spacing: EditorMetrics.sectionSpacing) {
 
-            EditorHeader(title: Strings.Reminder.Editor.headline) {
+            EditorHeader(title: viewModel.isEditing ? Strings.Reminder.Editor.editHeadline : Strings.Reminder.Editor.headline) {
                 CalendarPicker(
                     calendarSections: viewModel.calendarSections,
                     selectedCalendarId: $viewModel.selectedCalendarId,

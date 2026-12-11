@@ -146,6 +146,7 @@
 "editor.confirm.discard" = "Zahodit všechny změny";
 
 "event.editor.headline" = "Nová událost";
+//"event.editor.edit_headline" = "Edit Event";
 "event.editor.start" = "Začátek";
 "event.editor.end" = "Konec";
 "event.editor.time_zone" = "Časové pásmo";
@@ -166,6 +167,7 @@
 "event.editor.alert.2_days_before" = "2 dny předem";
 
 "reminder.editor.headline" = "Nová připomínka";
+//"reminder.editor.edit_headline" = "Edit Reminder";
 
 "map_black_list.headline" = "Skrýt mapu, pokud místo obsahuje některé z následujících slov";
 "map_black_list.new_item_text" = "Nová položka";

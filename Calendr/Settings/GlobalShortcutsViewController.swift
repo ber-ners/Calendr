@@ -76,4 +76,6 @@ extension KeyboardShortcuts.Name {
     static let showNextReminderPopover = Self("showNextReminderPopover")
     static let showNextReminderOptions = Self("showNextReminderOptions")
     static let joinNextEvent = Self("joinNextEvent")
+    static let edgeDockQuickAdd = Self("edgeDockQuickAdd")
+    static let toggleEdgeDock = Self("toggleEdgeDock")
 }

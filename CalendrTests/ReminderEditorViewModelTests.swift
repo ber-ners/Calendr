@@ -405,6 +405,45 @@ class ReminderEditorViewModelTests {
         #expect(viewModel.selectedCalendarId == nil)
     }
 
+    @Test func editReminderUsesExistingIDAndCalendar() {
+        let list = CalendarModel.make(id: "list")
+        let dueDate: Date = .make(year: 2026, month: 12, day: 14)
+        let reminder = EventModel.make(
+            id: "reminder", start: dueDate, title: "Read", notes: "Chapter 5", isAllDay: true,
+            type: .reminder(completed: true), calendar: list
+        )
+        let service = MockCalendarServiceProvider(calendars: [.make(id: "default"), list])
+        service.m_defaultCalendarId = "default"
+        let viewModel = ReminderEditorViewModel(
+            dueDate: .make(year: 2026, month: 12, day: 12),
+            calendarService: service,
+            scheduler: CurrentThreadScheduler.instance,
+            editingEvent: reminder
+        )
+
+        #expect(viewModel.title == "Read")
+        #expect(viewModel.notes == "Chapter 5")
+        #expect(viewModel.dueDate == dueDate)
+        #expect(viewModel.isAllDay)
+        #expect(viewModel.selectedCalendarId == "list")
+        #expect(viewModel.requestWindowClose())
+
+        let bag = DisposeBag()
+        var args: UpdateReminderArgs?
+        var didCreate = false
+        service.spyUpdateReminderObservable.subscribe(onNext: { args = $0 }).disposed(by: bag)
+        service.spyCreateReminderObservable.subscribe(onNext: { _ in didCreate = true }).disposed(by: bag)
+        viewModel.notes = "  Chapter 6  "
+        #expect(!viewModel.requestWindowClose())
+        viewModel.saveReminder()
+
+        #expect(args?.id == "reminder")
+        #expect(args?.calendar == "list")
+        #expect(args?.date == dueDate)
+        #expect(args?.notes == "Chapter 6")
+        #expect(!didCreate)
+    }
+
     // MARK: - Factory
 
     func makeViewModel(

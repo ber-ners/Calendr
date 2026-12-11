@@ -28,7 +28,9 @@ extension EventModel {
         hasRecurrenceRules: Bool = false,
         priority: Priority? = nil,
         flagged: Bool = false,
-        tags: [String] = []
+        tags: [String] = [],
+        alertOffset: TimeInterval? = nil,
+        isUndated: Bool = false
     ) -> EventModel {
 
         let id = id ?? UUID().uuidString
@@ -58,7 +60,9 @@ extension EventModel {
             priority: priority,
             attachments: [],
             flagged: flagged,
-            tags: tags
+            tags: tags,
+            alertOffset: alertOffset,
+            isUndated: isUndated
         )
     }
 }

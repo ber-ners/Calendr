@@ -60,6 +60,12 @@ protocol AppearanceSettings {
     var textScaling: Observable<Double> { get }
 }
 
+protocol EdgeDockSettings {
+    var edgeDockEnabled: Observable<Bool> { get }
+    var edgeDockShowLunar: Observable<Bool> { get }
+    var edgeDockShowUndatedReminders: Observable<Bool> { get }
+}
+
 protocol EventEditorSettings {
     var naturalLanguageEventInputEnabled: Observable<Bool> { get }
     var naturalLanguageEventInputLanguage: Observable<EventTitleParserLanguage> { get }
@@ -98,7 +104,7 @@ protocol NextEventSettings: EventListSettings {
 }
 
 class SettingsViewModel:
-    MainViewSettings, EventEditorSettings,
+    MainViewSettings, EventEditorSettings, EdgeDockSettings,
     StatusItemSettings, NextEventSettings, CalendarSettings,
     EventListSettings, EventSettings, AppearanceSettings {
 
@@ -185,6 +191,13 @@ class SettingsViewModel:
     let appearanceModeObserver: AnyObserver<AppearanceMode>
     let toggleAutoCheckForUpdates: AnyObserver<Bool>
     let toggleIsPresented: AnyObserver<Bool>
+    let toggleEdgeDockEnabled: AnyObserver<Bool>
+    let edgeDockModeObserver: AnyObserver<String>
+    let edgeDockSideObserver: AnyObserver<String>
+    let edgeDockSizeObserver: AnyObserver<String>
+    let toggleEdgeDockShowLunar: AnyObserver<Bool>
+    let toggleEdgeDockShowUndatedReminders: AnyObserver<Bool>
+    let edgeDockEnabledModulesObserver: AnyObserver<[String]>
 
     // Observables
     let autoLaunch: Observable<Bool>
@@ -225,6 +238,13 @@ class SettingsViewModel:
     let showMonthOutline: Observable<Bool>
     let showWeekNumbers: Observable<Bool>
     let showLunarCalendar: Observable<Bool>
+    let edgeDockEnabled: Observable<Bool>
+    let edgeDockMode: Observable<String>
+    let edgeDockSide: Observable<String>
+    let edgeDockSize: Observable<String>
+    let edgeDockShowLunar: Observable<Bool>
+    let edgeDockShowUndatedReminders: Observable<Bool>
+    let edgeDockEnabledModules: Observable<[String]>
     let holidayCalendars: Observable<[String]>
     let showDeclinedEvents: Observable<Bool>
     let preserveSelectedDate: Observable<Bool>
@@ -370,6 +390,13 @@ class SettingsViewModel:
         defaultCalendarAppObserver = localStorage.rx.observer(for: \.defaultCalendarApp).mapObserver(\.rawValue)
         appearanceModeObserver = localStorage.rx.observer(for: \.appearanceMode).mapObserver(\.rawValue)
         toggleAutoCheckForUpdates = localStorage.rx.observer(for: \.autoCheckForUpdates)
+        toggleEdgeDockEnabled = localStorage.rx.observer(for: \.edgeDockEnabled)
+        edgeDockModeObserver = localStorage.rx.observer(for: \.edgeDockMode)
+        edgeDockSideObserver = localStorage.rx.observer(for: \.edgeDockSide)
+        edgeDockSizeObserver = localStorage.rx.observer(for: \.edgeDockSize)
+        toggleEdgeDockShowLunar = localStorage.rx.observer(for: \.edgeDockShowLunar)
+        toggleEdgeDockShowUndatedReminders = localStorage.rx.observer(for: \.edgeDockShowUndatedReminders)
+        edgeDockEnabledModulesObserver = localStorage.rx.observer(for: \.edgeDockEnabledModules)
 
         // MARK: - Observables
 
@@ -405,6 +432,13 @@ class SettingsViewModel:
         showMonthOutline = localStorage.rx.observe(\.showMonthOutline)
         showWeekNumbers = localStorage.rx.observe(\.showWeekNumbers)
         showLunarCalendar = localStorage.rx.observe(\.showLunarCalendar)
+        edgeDockEnabled = localStorage.rx.observe(\.edgeDockEnabled)
+        edgeDockMode = localStorage.rx.observe(\.edgeDockMode)
+        edgeDockSide = localStorage.rx.observe(\.edgeDockSide)
+        edgeDockSize = localStorage.rx.observe(\.edgeDockSize)
+        edgeDockShowLunar = localStorage.rx.observe(\.edgeDockShowLunar)
+        edgeDockShowUndatedReminders = localStorage.rx.observe(\.edgeDockShowUndatedReminders)
+        edgeDockEnabledModules = localStorage.rx.observe(\.edgeDockEnabledModules)
         holidayCalendars = localStorage.rx.observe(\.holidayCalendars)
         showDeclinedEvents = localStorage.rx.observe(\.showDeclinedEvents)
         preserveSelectedDate = localStorage.rx.observe(\.preserveSelectedDate)

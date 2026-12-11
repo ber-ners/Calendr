@@ -3,6 +3,8 @@ import QuartzCore
 
 /// Runs the mock dock alongside Calendr’s menu bar UI.
 final class EdgeDockController: NSObject {
+    let viewModel: EdgeDockViewModel
+
     private struct Drag {
         let grabFraction: CGPoint
     }
@@ -46,7 +48,8 @@ final class EdgeDockController: NSObject {
     private var lastPointerPoint: CGPoint?
     private var drag: Drag?
 
-    init(placementStore: EdgeDockPlacementStore = .init()) {
+    init(viewModel: EdgeDockViewModel, placementStore: EdgeDockPlacementStore = .init()) {
+        self.viewModel = viewModel
         self.placementStore = placementStore
         settings = placementStore.settings
         super.init()

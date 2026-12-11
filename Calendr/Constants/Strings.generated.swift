@@ -137,6 +137,8 @@ internal enum Strings {
     internal enum Editor {
       /// Alert
       internal static let alert = Strings.tr("Localizable", "event.editor.alert", fallback: "Alert")
+      /// Edit Event
+      internal static let editHeadline = Strings.tr("Localizable", "event.editor.edit_headline", fallback: "Edit Event")
       /// End
       internal static let end = Strings.tr("Localizable", "event.editor.end", fallback: "End")
       /// New Event
@@ -235,6 +237,8 @@ internal enum Strings {
   }
   internal enum Reminder {
     internal enum Editor {
+      /// Edit Reminder
+      internal static let editHeadline = Strings.tr("Localizable", "reminder.editor.edit_headline", fallback: "Edit Reminder")
       /// New Reminder
       internal static let headline = Strings.tr("Localizable", "reminder.editor.headline", fallback: "New Reminder")
     }

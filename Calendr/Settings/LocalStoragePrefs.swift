@@ -58,6 +58,15 @@ enum Prefs {
     static let eventDotsStyle = "event_dots_style"
     static let showChineseLunarCalendar = "show_chinese_lunar_calendar"
 
+    // Edge Dock
+    static let edgeDockEnabled = "edge_dock_enabled"
+    static let edgeDockMode = "edge_dock_mode"
+    static let edgeDockSide = "edge_dock_side"
+    static let edgeDockSize = "edge_dock_size"
+    static let edgeDockShowLunar = "edge_dock_show_lunar"
+    static let edgeDockShowUndatedReminders = "edge_dock_show_undated_reminders"
+    static let edgeDockEnabledModules = "edge_dock_enabled_modules"
+
     // Event Details
     static let showMap = "show_map"
     static let showMapBlacklistRegex = "show_map_blacklist_regex"
@@ -106,6 +115,7 @@ func registerDefaultPrefs(
 
     migrateStatusItemBackgroundStyle(in: localStorage)
     migrateAttachmentsBookmark(in: localStorage)
+    migrateEdgeDockPrefs(in: localStorage)
 
     localStorage.register(defaults: [
         // Menu Bar
@@ -154,6 +164,15 @@ func registerDefaultPrefs(
         Prefs.showChineseLunarCalendar: ChineseCalendarSupport.isSupported(preferredLocalizations),
         Prefs.holidayCalendars: [],
 
+        // Edge Dock
+        Prefs.edgeDockEnabled: true,
+        Prefs.edgeDockMode: EdgeDockMode.autoHide.rawValue,
+        Prefs.edgeDockSide: EdgeDockSide.right.rawValue,
+        Prefs.edgeDockSize: EdgeDockSize.medium.rawValue,
+        Prefs.edgeDockShowLunar: ChineseCalendarSupport.isSupported(preferredLocalizations),
+        Prefs.edgeDockShowUndatedReminders: false,
+        Prefs.edgeDockEnabledModules: ["date", "tasks", "events", "quickAdd"],
+
         // Event Details
         Prefs.showMap: true,
         Prefs.showMapBlacklistItems: [
@@ -185,6 +204,24 @@ func registerDefaultPrefs(
         Prefs.defaultBrowserPerCalendar: [:],
         Prefs.autoCheckForUpdates: true
     ])
+}
+
+private func migrateEdgeDockPrefs(in localStorage: LocalStorageProvider) {
+    let key = EdgeDockPlacementStore.storageKey
+    guard var placement = localStorage.dictionary(forKey: key) else { return }
+    let migratedKeys = ["mode": Prefs.edgeDockMode, "side": Prefs.edgeDockSide, "size": Prefs.edgeDockSize]
+
+    var didMigrate = false
+    for (legacyKey, currentKey) in migratedKeys {
+        guard let value = placement.removeValue(forKey: legacyKey) else { continue }
+        if localStorage.object(forKey: currentKey) == nil, let rawValue = value as? String {
+            localStorage.set(rawValue, forKey: currentKey)
+        }
+        didMigrate = true
+    }
+    if didMigrate {
+        localStorage.set(placement, forKey: key)
+    }
 }
 
 private func migrateStatusItemBackgroundStyle(in localStorage: LocalStorageProvider) {
@@ -419,6 +456,43 @@ extension LocalStorageProvider {
     @objc dynamic var showLunarCalendar: Bool {
         get { bool(forKey: Prefs.showChineseLunarCalendar) }
         set { set(newValue, forKey: Prefs.showChineseLunarCalendar) }
+    }
+
+    // Edge Dock
+
+    @objc dynamic var edgeDockEnabled: Bool {
+        get { bool(forKey: Prefs.edgeDockEnabled) }
+        set { set(newValue, forKey: Prefs.edgeDockEnabled) }
+    }
+
+    @objc dynamic var edgeDockMode: String {
+        get { string(forKey: Prefs.edgeDockMode) ?? EdgeDockMode.autoHide.rawValue }
+        set { set(newValue, forKey: Prefs.edgeDockMode) }
+    }
+
+    @objc dynamic var edgeDockSide: String {
+        get { string(forKey: Prefs.edgeDockSide) ?? EdgeDockSide.right.rawValue }
+        set { set(newValue, forKey: Prefs.edgeDockSide) }
+    }
+
+    @objc dynamic var edgeDockSize: String {
+        get { string(forKey: Prefs.edgeDockSize) ?? EdgeDockSize.medium.rawValue }
+        set { set(newValue, forKey: Prefs.edgeDockSize) }
+    }
+
+    @objc dynamic var edgeDockShowLunar: Bool {
+        get { bool(forKey: Prefs.edgeDockShowLunar) }
+        set { set(newValue, forKey: Prefs.edgeDockShowLunar) }
+    }
+
+    @objc dynamic var edgeDockShowUndatedReminders: Bool {
+        get { bool(forKey: Prefs.edgeDockShowUndatedReminders) }
+        set { set(newValue, forKey: Prefs.edgeDockShowUndatedReminders) }
+    }
+
+    @objc dynamic var edgeDockEnabledModules: [String] {
+        get { stringArray(forKey: Prefs.edgeDockEnabledModules) ?? [] }
+        set { set(newValue, forKey: Prefs.edgeDockEnabledModules) }
     }
 
     // Event Details
