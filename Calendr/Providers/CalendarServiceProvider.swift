@@ -272,11 +272,11 @@ class CalendarServiceProvider: CalendarServiceProviding {
     }
 
     private func fetchEvents(from start: Date, to end: Date, calendars: [EKCalendar]) -> Single<[EventModel]> {
-
-        guard store.hasAccess(to: .event) else { return .just([]) }
-
         return Single.create { [store, dateProvider] observer in
-
+            guard store.hasAccess(to: .event) else {
+                observer(.success([]))
+                return Disposables.create()
+            }
             let predicate = store.predicateForEvents(withStart: start, end: end, calendars: calendars)
 
             let events = store.events(matching: predicate).compactMap { EventModel(from: $0, dateProvider: dateProvider) }
@@ -332,6 +332,7 @@ class CalendarServiceProvider: CalendarServiceProviding {
     }
 
     func dueAndOverdueReminders(on date: Date, calendars: [String]) -> Single<[EventModel]> {
+        guard !calendars.isEmpty, hasAccess(to: .reminder) else { return .just([]) }
         let calendar = dateProvider.calendar
         let day = calendar.dateInterval(of: .day, for: date)!
 
@@ -347,6 +348,7 @@ class CalendarServiceProvider: CalendarServiceProviding {
     }
 
     func undatedIncompleteReminders(calendars: [String]) -> Single<[EventModel]> {
+        guard !calendars.isEmpty, hasAccess(to: .reminder) else { return .just([]) }
         let referenceDate = dateProvider.calendar.startOfDay(for: dateProvider.now)
         return dashboardReminders(calendars: calendars, matching: { store, calendars in
             store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: calendars)
@@ -360,10 +362,13 @@ class CalendarServiceProvider: CalendarServiceProviding {
         matching makePredicate: @escaping (EKEventStore, [EKCalendar]) -> NSPredicate,
         displayDate: @escaping (EKReminder) -> Date?
     ) -> Single<[EventModel]> {
-        guard !calendars.isEmpty, hasAccess(to: .reminder) else { return .just([]) }
         let calendar = dateProvider.calendar
 
         return Single.create { [store] observer in
+            guard store.hasAccess(to: .reminder) else {
+                observer(.success([]))
+                return Disposables.create()
+            }
             let lists = store.calendars(for: .reminder).filter { calendars.contains($0.calendarIdentifier) }
             guard !lists.isEmpty else {
                 observer(.success([]))

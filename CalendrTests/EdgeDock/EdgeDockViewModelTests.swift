@@ -93,7 +93,7 @@ struct EdgeDockViewModelTests {
 
         fixture.service.m_hasReminderAccess = false
         fixture.service.changeObserver.onNext(())
-        fixture.scheduler.advanceTo(fixture.scheduler.clock)
+        fixture.advance(to: now.addingTimeInterval(0.15))
         #expect(fixture.latest?.authorization == .init(hasCalendarAccess: true, hasReminderAccess: false))
         #expect(fixture.latest?.tasks.totalTodayCount == 0)
         #expect(fixture.latest?.events.todayEvents == [event])

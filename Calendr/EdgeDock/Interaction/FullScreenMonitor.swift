@@ -13,6 +13,8 @@ final class FullScreenMonitor {
 
     private var timer: Timer?
 
+    var isPolling: Bool { timer?.isValid == true }
+
     deinit { timer?.invalidate() }
 
     func setMode(_ mode: EdgeDockMode) {
@@ -35,7 +37,7 @@ final class FullScreenMonitor {
     }
 
     func refresh() {
-        guard timer != nil else { return }
+        guard isPolling else { return }
         onSample?(screen?().map(probe) ?? false)
     }
 
@@ -54,8 +56,9 @@ final class FullScreenMonitor {
 }
 
 private func probe(_ screen: NSScreen) -> Bool {
+    let frame = screen.frame
     let visibleFrame = screen.visibleFrame
-    guard visibleFrame == screen.frame, let primary = NSScreen.screens.first else { return false }
+    guard !frame.isEmpty, visibleFrame == frame, let primary = NSScreen.screens.first else { return false }
     let windows = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
         as? [[String: Any]] ?? []
     let candidates = windows.compactMap { window -> FullScreenMonitor.Window? in
@@ -67,7 +70,7 @@ private func probe(_ screen: NSScreen) -> Bool {
     }
     // Window-list bounds are in global top-left coordinates, including displays above or left of the primary.
     return FullScreenMonitor.isDisplayFullScreen(
-        screenFrame: ScreenPlacement.convertToTopLeft(screen.frame, relativeTo: primary.frame),
+        screenFrame: ScreenPlacement.convertToTopLeft(frame, relativeTo: primary.frame),
         visibleFrame: ScreenPlacement.convertToTopLeft(visibleFrame, relativeTo: primary.frame),
         windows: candidates,
         ownPID: ProcessInfo.processInfo.processIdentifier

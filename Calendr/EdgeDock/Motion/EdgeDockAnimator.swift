@@ -35,9 +35,11 @@ final class EdgeDockAnimator {
     private var timer: Timer?
     private var bubbleTarget: EdgeDockSpring.Frame?
     private var bubbleMotion: BubbleMotion?
-    private var peekProgress: CGFloat = 0
+    private(set) var peekProgress: CGFloat = 0
     private var peekTarget: CGFloat = 0
     private var reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+
+    var isAnimating: Bool { timer?.isValid == true }
 
     deinit { timer?.invalidate() }
 
@@ -57,15 +59,18 @@ final class EdgeDockAnimator {
             panel.orderFrontRegardless()
         }
         if entering || !wasVisible || !animated {
-            fade(panel, to: 1, duration: animated ? 0.15 : 0)
+            fadeIn(panel, duration: animated ? 0.15 : 0)
         }
     }
 
     func hide(_ panel: EdgeDockPanel) {
         cancelGeometry(panel)
+        animations.removeValue(forKey: Key(panel, .fade))
+        stopTimerIfIdle()
         panel.setMousePassthrough(true)
         guard visiblePanels.remove(ObjectIdentifier(panel)) != nil else { return }
-        fade(panel, to: 0, duration: panel.isVisible ? 0.12 : 0)
+        panel.alphaValue = 0
+        parkOrOrderOut(panel)
     }
 
     func reset(_ panel: EdgeDockPanel) {
@@ -150,15 +155,12 @@ final class EdgeDockAnimator {
         stopTimerIfIdle()
     }
 
-    private func fade(_ panel: EdgeDockPanel, to alpha: CGFloat, duration: TimeInterval) {
+    private func fadeIn(_ panel: EdgeDockPanel, duration: TimeInterval) {
         let from = panel.alphaValue
-        start(Key(panel, .fade)) { [weak self, weak panel] elapsed, reduceMotion in
-            guard let self, let panel else { return true }
+        start(Key(panel, .fade)) { [weak panel] elapsed, reduceMotion in
+            guard let panel else { return true }
             let progress = easedProgress(elapsed, duration: duration, reduceMotion: reduceMotion)
-            panel.alphaValue = from + (alpha - from) * progress
-            if progress == 1, alpha == 0 {
-                self.parkOrOrderOut(panel)
-            }
+            panel.alphaValue = from + (1 - from) * progress
             return progress == 1
         }
     }

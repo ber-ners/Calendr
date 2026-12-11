@@ -191,7 +191,7 @@ struct EdgeDockCalendarEdgeCasesTests {
 
         fixture.service.m_events = [done, pending, overdue, overdueCompleted, future]
         fixture.service.changeObserver.onNext(())
-        fixture.sync()
+        fixture.advance(to: fixture.refreshScheduler.now.addingTimeInterval(0.15))
         #expect(fixture.latest?.tasks.doneTodayCount == 1)
         #expect(fixture.latest?.tasks.progress == 0.5)
         #expect(fixture.latest?.events.todayEvents == [])
@@ -232,7 +232,7 @@ struct EdgeDockCalendarEdgeCasesTests {
 
         fixture.service.m_hasReminderAccess = true
         fixture.service.changeObserver.onNext(())
-        fixture.sync()
+        fixture.advance(to: fixture.refreshScheduler.now.addingTimeInterval(0.15))
         let partial = try #require(fixture.latest)
         #expect(partial.authorization == .init(hasCalendarAccess: false, hasReminderAccess: true))
         #expect(partial.tasks.todayReminders.map(\.id) == ["due"])

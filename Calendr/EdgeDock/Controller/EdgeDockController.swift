@@ -28,6 +28,21 @@ final class EdgeDockController: NSObject {
         let revealProgress: CGFloat
     }
 
+    private struct PeekShapeKey: Equatable {
+        let size: CGSize
+        let handleRect: CGRect
+        let side: EdgeDockSide
+        let backingScale: CGFloat
+    }
+
+    private struct BubbleShapeKey: Equatable {
+        let size: CGSize
+        let tailY: CGFloat
+        let side: EdgeDockSide
+        let backingScale: CGFloat
+        let metrics: EdgeDockMetrics
+    }
+
     private var modules: [EdgeDockModuleKind] = []
     private var dashboard: EdgeDockDashboardSnapshot?
     private let peekPanel = PeekPanel()
@@ -54,6 +69,8 @@ final class EdgeDockController: NSObject {
     private var layout: PointerTracker.Layout?
     private var railAppearance: RailAppearance?
     private var railPath = CGMutablePath() as CGPath
+    private var peekShape: (key: PeekShapeKey, path: CGPath)?
+    private var bubbleShape: (key: BubbleShapeKey, path: CGPath)?
     private var bubble: PointerTracker.Bubble?
     private var bubbleInset: NSLayoutConstraint!
     private var bubbleWidth: NSLayoutConstraint!
@@ -300,6 +317,7 @@ final class EdgeDockController: NSObject {
         guard isRunning, layout != nil, drag == nil else { return }
         if intent.snapshot.revealed {
             isCollapsedByShortcut = true
+            fullScreenMonitor.stop()
             apply(intent.setAlways(false))
             apply(intent.retract())
         } else {
@@ -426,7 +444,6 @@ final class EdgeDockController: NSObject {
         isCollapsedByShortcut = false
         bubble = nil
         layout = nil
-        railAppearance = nil
         activeScreen = nil
         dismissedCell = nil
         railPanel.railView.selectedIndex = nil
@@ -481,11 +498,10 @@ final class EdgeDockController: NSObject {
     }
 
     private func syncMode() {
-        guard activeScreen != nil else {
+        guard activeScreen != nil, !isCollapsedByShortcut else {
             fullScreenMonitor.stop()
             return
         }
-        guard !isCollapsedByShortcut else { return }
         fullScreenMonitor.setMode(settings.mode)
         switch settings.mode {
         case .autoHide:
@@ -622,25 +638,31 @@ final class EdgeDockController: NSObject {
             height: metrics.handleLength + (metrics.handleNearLength - metrics.handleLength) * progress
         )
         let handle = EdgeDockGeometry.handleBounds(side: placement.side, peekBounds: peek, handleSize: handleSize, metrics: metrics)
-        func path(open: Bool) -> CGPath {
-            EdgeDockShapes.peekPath(
-                width: peek.width, height: peek.height, side: placement.side, open: open,
-                handleWidth: handle.width, handleLength: handle.height
-            )
-        }
-        let peekPath = path(open: false)
-        self.layout?.peekPath = peekPath
-        peekPanel.updateHandleShape(
-            path: peekPath, strokePath: path(open: true),
-            handleRectInWindow: handle.offsetBy(dx: -peek.minX, dy: -peek.minY),
-            size: peek.size, scale: screen.backingScaleFactor
+        let key = PeekShapeKey(
+            size: peek.size, handleRect: handle.offsetBy(dx: -peek.minX, dy: -peek.minY),
+            side: placement.side, backingScale: screen.backingScaleFactor
         )
+        if peekShape?.key != key {
+            func path(open: Bool) -> CGPath {
+                EdgeDockShapes.peekPath(
+                    width: key.size.width, height: key.size.height, side: key.side, open: open,
+                    handleWidth: key.handleRect.width, handleLength: key.handleRect.height
+                )
+            }
+            let fillPath = path(open: false)
+            peekPanel.updateHandleShape(
+                path: fillPath, strokePath: path(open: true), handleRectInWindow: key.handleRect,
+                size: key.size, scale: key.backingScale
+            )
+            peekShape = (key, fillPath)
+        }
+        if let peekShape { self.layout?.peekPath = peekShape.path }
         refreshHitTesting()
     }
 
     private func showPeek(animated: Bool) {
         guard let screen = activeScreen, let layout else { return }
-        renderPeek(progress: 0)
+        renderPeek(progress: animator.peekProgress)
         animator.show(peekPanel, at: globalFrame(layout.peek, on: screen), animated: animated)
     }
 
@@ -840,20 +862,25 @@ final class EdgeDockController: NSObject {
         let height = max(40, (sample.height * scale).rounded() / scale)
         let tailY = (sample.tailY * scale).rounded() / scale
         let frame = CGRect(x: x, y: sample.y, width: width, height: height)
+        let key = BubbleShapeKey(size: frame.size, tailY: tailY, side: side, backingScale: scale, metrics: metrics)
         let path: CGPath
-        if let bubble, bubble.frame.size == frame.size, bubble.tailY == tailY {
-            path = bubble.path
+        if let bubbleShape, bubbleShape.key == key {
+            path = bubbleShape.path
         } else {
             path = EdgeDockShapes.bubblePath(
                 width: width, height: height, side: side,
                 tail: metrics.bubbleTail, tailY: tailY, neck: metrics.bubbleNeck, radius: metrics.bubbleRadius
             )
             bubblePanel.applyShape(path: path, size: frame.size, scale: scale)
+            bubbleShape = (key, path)
         }
         bubble = PointerTracker.Bubble(
-            frame: frame, path: path, corridor: EdgeDockGeometry.corridorBounds(railBounds: layout.rail, bubbleBounds: frame), tailY: tailY
+            frame: frame, path: path, corridor: EdgeDockGeometry.corridorBounds(railBounds: layout.rail, bubbleBounds: frame)
         )
-        bubblePanel.setFrame(globalFrame(frame, on: screen), display: false)
+        let windowFrame = globalFrame(frame, on: screen)
+        if bubblePanel.frame != windowFrame {
+            bubblePanel.setFrame(windowFrame, display: false)
+        }
         refreshHitTesting()
     }
 

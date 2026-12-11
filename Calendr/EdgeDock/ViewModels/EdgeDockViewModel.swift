@@ -102,30 +102,40 @@ final class EdgeDockViewModel {
         self.captureConverter = captureConverter
         isEnabled = settings.edgeDockEnabled.distinctUntilChanged().observe(on: scheduler)
 
-        let clock = Observable.merge(
-            Observable<Int>.interval(.seconds(30), scheduler: refreshScheduler).void(),
-            dateProvider.calendarUpdated.void(),
-            refreshRequests.asObservable()
+        let refresh = Observable.merge(
+            calendarService.changeObservable.map { false },
+            refreshRequests.map { true }
         )
-        .startWith(())
+        .flatMapLatest { immediate -> Observable<Void> in
+            if immediate { return .just(()) }
+            return Observable<Int>.timer(.milliseconds(150), scheduler: refreshScheduler).void()
+        }
+
+        let clock = Observable.merge(
+            Observable<Int>.interval(.seconds(30), scheduler: refreshScheduler).map { _ in false },
+            dateProvider.calendarUpdated.map { _ in false },
+            refresh.map { true }
+        )
+        .startWith(true)
         .observe(on: scheduler)
-        .map { _ -> (now: Date, day: DockDay) in
+        .map { refresh -> (now: Date, day: DockDay, refresh: Bool) in
             let now = dateProvider.now
-            return (now, DockDay(now: now, calendar: dateProvider.calendar))
+            return (now, DockDay(now: now, calendar: dateProvider.calendar), refresh)
         }
         .share(replay: 1)
 
         let days = clock.map(\.day).distinctUntilChanged()
-        let refresh = Observable.merge(calendarService.changeObservable, refreshRequests.asObservable())
-            .startWith(())
+        // One clock emission can both cross midnight and request a refresh.
+        let queryDays = clock.distinctUntilChanged { previous, current in
+            previous.day == current.day && !current.refresh
+        }.map(\.day)
         let queries = Observable.combineLatest(
-            days,
+            queryDays,
             enabledCalendarIDs.map { $0.sorted() }.distinctUntilChanged(),
-            settings.edgeDockShowUndatedReminders.distinctUntilChanged(),
-            refresh
+            settings.edgeDockShowUndatedReminders.distinctUntilChanged()
         )
         .observe(on: scheduler)
-        .map { day, ids, showUndated, _ in
+        .map { day, ids, showUndated in
             DashboardQuery(
                 day: day,
                 calendarIDs: ids,
@@ -168,8 +178,8 @@ final class EdgeDockViewModel {
                 )
             }
 
-        snapshot = Observable.combineLatest(clock, dates, queries, data, inbox)
-            .compactMap { time, date, query, response, inbox in
+        let dashboard = Observable.combineLatest(clock, dates, queries, data, inbox)
+            .compactMap { time, date, query, response, inbox -> EdgeDockDashboardSnapshot? in
                 guard time.day == date.0, time.day == query.day else { return nil }
                 let data = response.flatMap { $0.0 == query ? $0.1 : nil }
                     ?? DashboardData.empty(showUndated: query.canShowUndated)
@@ -183,6 +193,9 @@ final class EdgeDockViewModel {
             }
             .distinctUntilChanged()
             .share(replay: 1)
+
+        snapshot = isEnabled
+            .flatMapLatest { $0 ? dashboard : .empty() }
     }
 
     func selectDate(_ date: Date) {

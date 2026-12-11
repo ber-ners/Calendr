@@ -19,7 +19,6 @@ final class PointerTracker {
         let frame: CGRect
         let path: CGPath
         let corridor: CGRect
-        let tailY: CGFloat
     }
 
     private struct RailPress {
@@ -139,6 +138,7 @@ final class PointerTracker {
     }
 
     private func handle(_ event: NSEvent, local: Bool) -> Bool {
+        guard isRunning else { return false }
         let point = NSEvent.mouseLocation
         var handled = false
         switch event.type {
