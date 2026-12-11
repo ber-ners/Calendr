@@ -46,10 +46,21 @@ final class RailView: EdgeDockFlippedView {
         didSet { stackView.spacing = cellGap }
     }
 
+    /// Indicates whether the rail is detached into a floating capsule during drag.
+    var isFloating: Bool = false {
+        didSet {
+            if isFloating != oldValue {
+                updateFloatingAppearance(animated: true)
+            }
+        }
+    }
+
     var onSelectModule: ((Int) -> Void)?
     var onHoverModule: ((Int?) -> Void)?
 
     private let stackView = NSStackView(.vertical)
+    private let dragAffordanceView = EdgeDockFlippedView()
+    private var affordanceTopConstraint: NSLayoutConstraint?
     private var cellViews: [EdgeDockModuleCellView] = []
 
     init(
@@ -69,12 +80,19 @@ final class RailView: EdgeDockFlippedView {
         super.init(frame: .zero)
 
         setupStackView()
+        setupDragAffordance()
         rebuildCells()
+        updateFloatingAppearance(animated: false)
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        updateFloatingAppearance(animated: false)
     }
 
     /// Updates modules, hover/selection state, and compact density together.
@@ -108,6 +126,20 @@ final class RailView: EdgeDockFlippedView {
         updateEdgeInsets()
     }
 
+    private func setupDragAffordance() {
+        dragAffordanceView.wantsLayer = true
+        dragAffordanceView.layer?.cornerRadius = 1.5
+        addSubview(dragAffordanceView)
+        dragAffordanceView.translatesAutoresizingMaskIntoConstraints = false
+        affordanceTopConstraint = dragAffordanceView.topAnchor.constraint(
+            equalTo: topAnchor,
+            constant: max(8, shoulderPadding - 12)
+        )
+        affordanceTopConstraint?.isActive = true
+        dragAffordanceView.centerXAnchor.constraint(equalTo: centerXAnchor).isActive = true
+        dragAffordanceView.size(equalTo: CGSize(width: 20, height: 3))
+    }
+
     private func updateEdgeInsets() {
         stackView.edgeInsets = NSEdgeInsets(
             top: shoulderPadding,
@@ -115,6 +147,30 @@ final class RailView: EdgeDockFlippedView {
             bottom: shoulderPadding,
             right: 0
         )
+        affordanceTopConstraint?.constant = max(8, shoulderPadding - 12)
+    }
+
+    private func updateFloatingAppearance(animated: Bool) {
+        let shouldAnimate = animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let targetAlpha: CGFloat = isFloating ? 1.0 : 0.72
+
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            let color = NSColor.labelColor.withAlphaComponent(isFloating ? 0.42 : 0.16).cgColor
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            dragAffordanceView.layer?.backgroundColor = color
+            CATransaction.commit()
+        }
+
+        if shouldAnimate {
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0.16
+                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                dragAffordanceView.animator().alphaValue = targetAlpha
+            }
+        } else {
+            dragAffordanceView.alphaValue = targetAlpha
+        }
     }
 
     private func rebuildCells() {

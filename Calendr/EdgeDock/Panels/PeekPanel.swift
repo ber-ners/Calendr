@@ -33,7 +33,51 @@ final class PeekPanel: EdgeDockPanel {
         size: CGSize,
         scale: CGFloat
     ) {
-        self.handleRectInWindow = handleRectInWindow
+        let panelBounds = CGRect(origin: .zero, size: size)
+        let clampedHandleRect = panelBounds.isEmpty
+            ? handleRectInWindow
+            : panelBounds.intersection(handleRectInWindow)
+        self.handleRectInWindow = clampedHandleRect.isNull ? .zero : clampedHandleRect
         applyShape(path: path, strokePath: strokePath, size: size, scale: scale)
+    }
+
+    /// Dynamically updates the handle dimensions (e.g. `6x72 <-> 8x80`) within the panel bounds (e.g. `10x88`)
+    /// without clipping the `maskImage` or `CAShapeLayer` stroke.
+    func updateHandleSize(
+        side: EdgeDockSide,
+        handleWidth: CGFloat,
+        handleLength: CGFloat,
+        panelSize: CGSize,
+        scale: CGFloat
+    ) {
+        let clampedWidth = max(0, min(panelSize.width, handleWidth))
+        let clampedLength = max(0, min(panelSize.height, handleLength))
+        let originX = side == .left ? 0 : panelSize.width - clampedWidth
+        let originY = (panelSize.height - clampedLength) / 2
+        let handleRect = CGRect(x: originX, y: originY, width: clampedWidth, height: clampedLength)
+
+        let path = EdgeDockShapes.peekPath(
+            width: panelSize.width,
+            height: panelSize.height,
+            side: side,
+            handleWidth: clampedWidth,
+            handleLength: clampedLength
+        )
+        let strokePath = EdgeDockShapes.peekPath(
+            width: panelSize.width,
+            height: panelSize.height,
+            side: side,
+            open: true,
+            handleWidth: clampedWidth,
+            handleLength: clampedLength
+        )
+
+        updateHandleShape(
+            path: path,
+            strokePath: strokePath,
+            handleRectInWindow: handleRect,
+            size: panelSize,
+            scale: scale
+        )
     }
 }

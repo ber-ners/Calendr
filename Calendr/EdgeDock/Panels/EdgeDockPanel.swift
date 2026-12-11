@@ -91,6 +91,24 @@ class EdgeDockPanel: NSPanel {
         }
     }
 
+    /// Re-applies appearance-dependent stroke, inner rim, and shadow state.
+    func refreshAppearance() {
+        rootContainerView.refreshAppearance()
+        visualEffectView.needsDisplay = true
+        if hasShadow {
+            invalidateShadow()
+        }
+    }
+
+    /// Adjusts border/inner-rim contrast and shadow invalidation as the panel detaches into a floating capsule.
+    func setFloatingAppearance(_ isFloating: Bool, floatingProgress: CGFloat) {
+        let clampedProgress = max(0, min(1, floatingProgress.isFinite ? floatingProgress : 0))
+        rootContainerView.setFloatingAppearance(isFloating, floatingProgress: clampedProgress)
+        if hasShadow {
+            invalidateShadow()
+        }
+    }
+
     /// Toggles mouse event passthrough for transparent margins and hidden/peek regions.
     func setMousePassthrough(_ passthrough: Bool) {
         ignoresMouseEvents = passthrough
@@ -143,6 +161,10 @@ private final class EdgeDockRootContainerView: EdgeDockFlippedView {
     private let visualEffectView: NSVisualEffectView
     private let contentContainerView: NSView
     private let strokeLayer = CAShapeLayer()
+    private let innerRimLayer = CAShapeLayer()
+
+    private var isFloatingAppearance = false
+    private var floatingProgress: CGFloat = 0
 
     init(visualEffectView: NSVisualEffectView, contentContainerView: NSView) {
         self.visualEffectView = visualEffectView
@@ -157,12 +179,19 @@ private final class EdgeDockRootContainerView: EdgeDockFlippedView {
         addSubview(contentContainerView)
         contentContainerView.edges(equalTo: self)
 
+        innerRimLayer.fillColor = nil
+        innerRimLayer.lineWidth = 0.5
+        innerRimLayer.lineCap = .round
+        innerRimLayer.lineJoin = .round
+        layer?.addSublayer(innerRimLayer)
+
         strokeLayer.fillColor = nil
         strokeLayer.lineWidth = 1
         strokeLayer.lineCap = .round
         strokeLayer.lineJoin = .round
         layer?.addSublayer(strokeLayer)
 
+        updateBackingScale()
         updateStrokeAppearance()
     }
 
@@ -173,11 +202,40 @@ private final class EdgeDockRootContainerView: EdgeDockFlippedView {
 
     override func layout() {
         super.layout()
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        innerRimLayer.frame = bounds
         strokeLayer.frame = bounds
+        CATransaction.commit()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateBackingScale()
+        updateStrokeAppearance()
+    }
+
+    override func viewDidChangeBackingProperties() {
+        super.viewDidChangeBackingProperties()
+        updateBackingScale()
     }
 
     override func viewDidChangeEffectiveAppearance() {
         super.viewDidChangeEffectiveAppearance()
+        updateStrokeAppearance()
+        if window?.hasShadow == true {
+            window?.invalidateShadow()
+        }
+    }
+
+    func refreshAppearance() {
+        updateBackingScale()
+        updateStrokeAppearance()
+    }
+
+    func setFloatingAppearance(_ isFloating: Bool, floatingProgress: CGFloat) {
+        self.isFloatingAppearance = isFloating
+        self.floatingProgress = floatingProgress
         updateStrokeAppearance()
     }
 
@@ -186,16 +244,36 @@ private final class EdgeDockRootContainerView: EdgeDockFlippedView {
         CATransaction.setDisableActions(true)
         strokeLayer.path = path
         strokeLayer.isHidden = path == nil
+        innerRimLayer.path = path
+        innerRimLayer.isHidden = path == nil
+        CATransaction.commit()
+    }
+
+    private func updateBackingScale() {
+        let scale = window?.backingScaleFactor ?? NSScreen.main?.backingScaleFactor ?? 2
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        strokeLayer.contentsScale = scale
+        innerRimLayer.contentsScale = scale
         CATransaction.commit()
     }
 
     private func updateStrokeAppearance() {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
         effectiveAppearance.performAsCurrentDrawingAppearance {
             let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-            let color = isDark
-                ? NSColor.white.withAlphaComponent(0.16)
-                : NSColor.black.withAlphaComponent(0.12)
-            strokeLayer.strokeColor = color.cgColor
+            let floatBoost = isFloatingAppearance ? max(0.25, floatingProgress) : floatingProgress
+            let strokeColor = isDark
+                ? NSColor.white.withAlphaComponent(0.16 + 0.06 * floatBoost)
+                : NSColor.black.withAlphaComponent(0.12 + 0.05 * floatBoost)
+            let rimColor = isDark
+                ? NSColor.white.withAlphaComponent(0.06 + 0.04 * floatBoost)
+                : NSColor.white.withAlphaComponent(0.28 + 0.08 * floatBoost)
+            strokeLayer.strokeColor = strokeColor.cgColor
+            strokeLayer.lineWidth = 1.0 + 0.25 * floatBoost
+            innerRimLayer.strokeColor = rimColor.cgColor
         }
+        CATransaction.commit()
     }
 }

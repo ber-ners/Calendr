@@ -26,7 +26,7 @@ final class MockBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
     private let titleLabel = NSTextField(labelWithString: "")
     private let subtitleLabel = NSTextField(labelWithString: "")
     private let badgeLabel = NSTextField(labelWithString: "")
-    private let separator = NSBox()
+    private let separator = EdgeDockFlippedView()
     private let itemsStack = NSStackView(.vertical)
     private let inputField = EdgeDockFocusableTextField()
 
@@ -42,9 +42,23 @@ final class MockBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        applyAppearance()
+    }
+
     /// Exposes the input field so a caller can focus it directly when opening an input module.
     var textInputResponder: NSResponder? {
         module.supportsInput ? inputField : nil
+    }
+
+    /// Returns a deterministic, integer-rounded content height clamped to `maxHeight`,
+    /// keeping `fittingSize` accurate across spring module transitions.
+    func preferredContentHeight(maxHeight: CGFloat) -> CGFloat {
+        guard maxHeight.isFinite, maxHeight > 0 else { return 0 }
+        layoutSubtreeIfNeeded()
+        let contentHeight = ceil(fittingSize.height)
+        return min(contentHeight, floor(maxHeight))
     }
 
     /// Updates the bubble to display `module`.
@@ -55,18 +69,20 @@ final class MockBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         }
         self.module = module
 
-        accentDot.layer?.backgroundColor = module.accentColor.cgColor
         titleLabel.stringValue = module.title
         subtitleLabel.stringValue = module.subtitle
         badgeLabel.stringValue = module.badgeText
         badgeLabel.isHidden = module.badgeText.isEmpty
 
         inputField.isHidden = !module.supportsInput
-        inputField.placeholderString = module.kind == .tasks
+        let placeholder = module.kind == .tasks
             ? "Filter or add mock task..."
             : "Type to test non-activating focus..."
+        inputField.placeholderString = placeholder
 
         rebuildItems()
+        applyAppearance()
+        invalidateIntrinsicContentSize()
     }
 
     // MARK: - NSTextFieldDelegate
@@ -97,6 +113,9 @@ final class MockBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
     // MARK: - Layout
 
     private func setupView() {
+        wantsLayer = true
+        clipsToBounds = true
+
         _ = rootStack
             .with(alignment: .leading)
             .with(distribution: .fill)
@@ -104,7 +123,15 @@ final class MockBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
             .with(insets: NSEdgeInsets(top: 14, left: 16, bottom: 14, right: 16))
 
         addSubview(rootStack)
-        rootStack.edges(equalTo: self)
+        rootStack.translatesAutoresizingMaskIntoConstraints = false
+        let bottomConstraint = rootStack.bottomAnchor.constraint(equalTo: bottomAnchor)
+        bottomConstraint.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            rootStack.topAnchor.constraint(equalTo: topAnchor),
+            rootStack.leadingAnchor.constraint(equalTo: leadingAnchor),
+            rootStack.trailingAnchor.constraint(equalTo: trailingAnchor),
+            bottomConstraint
+        ])
 
         accentDot.wantsLayer = true
         accentDot.layer?.cornerRadius = 4
@@ -112,13 +139,16 @@ final class MockBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
 
         titleLabel.font = .systemFont(ofSize: 14, weight: .semibold)
         titleLabel.textColor = .labelColor
+        titleLabel.setContentCompressionResistancePriority(.required, for: .vertical)
 
         subtitleLabel.font = .systemFont(ofSize: 11, weight: .regular)
         subtitleLabel.textColor = .secondaryLabelColor
+        subtitleLabel.setContentCompressionResistancePriority(.required, for: .vertical)
 
         badgeLabel.font = .monospacedDigitSystemFont(ofSize: 11, weight: .medium)
         badgeLabel.textColor = .secondaryLabelColor
         badgeLabel.alignment = .right
+        badgeLabel.setContentHuggingPriority(.required, for: .horizontal)
 
         let titleColumn = NSStackView(.vertical)
             .with(alignment: .leading)
@@ -134,7 +164,9 @@ final class MockBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         headerStack.addArrangedSubview(NSView())
         headerStack.addArrangedSubview(badgeLabel)
 
-        separator.boxType = .separator
+        separator.wantsLayer = true
+        separator.translatesAutoresizingMaskIntoConstraints = false
+        separator.heightAnchor.constraint(equalToConstant: 1).isActive = true
 
         _ = itemsStack
             .with(alignment: .leading)
@@ -144,6 +176,7 @@ final class MockBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         inputField.bezelStyle = .roundedBezel
         inputField.font = .systemFont(ofSize: 12)
         inputField.focusRingType = .default
+        inputField.drawsBackground = true
         inputField.onMouseDownFocusRequest = { [weak self] responder in
             self?.onFocusRequest?(responder)
         }
@@ -165,13 +198,45 @@ final class MockBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
             $0.removeFromSuperview()
         }
 
+        let maxRowWidth = max(120, (bounds.width > 0 ? bounds.width : 280) - 32)
         let allItems = module.sampleItems + submittedItems
         for item in allItems {
             let row = NSTextField(wrappingLabelWithString: item)
             row.font = .systemFont(ofSize: 12)
             row.textColor = .labelColor
             row.isSelectable = false
+            row.preferredMaxLayoutWidth = maxRowWidth
+            row.setContentCompressionResistancePriority(.required, for: .vertical)
+            row.setContentHuggingPriority(.required, for: .vertical)
             itemsStack.addArrangedSubview(row)
+        }
+
+        applyAppearance()
+        invalidateIntrinsicContentSize()
+    }
+
+    private func applyAppearance() {
+        effectiveAppearance.performAsCurrentDrawingAppearance {
+            let isDark = effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+
+            accentDot.layer?.backgroundColor = module.accentColor.cgColor
+            titleLabel.textColor = .labelColor
+            subtitleLabel.textColor = .secondaryLabelColor
+            badgeLabel.textColor = isDark
+                ? NSColor.white.withAlphaComponent(0.78)
+                : NSColor.black.withAlphaComponent(0.65)
+            separator.layer?.backgroundColor = NSColor.labelColor
+                .withAlphaComponent(isDark ? 0.14 : 0.10)
+                .cgColor
+
+            let rowColor = isDark
+                ? NSColor.white.withAlphaComponent(0.90)
+                : NSColor.labelColor
+            for case let row as NSTextField in itemsStack.arrangedSubviews {
+                row.textColor = rowColor
+            }
+
+            inputField.applyAppearance(isDark: isDark)
         }
     }
 }
@@ -187,5 +252,22 @@ private final class EdgeDockFocusableTextField: NSTextField {
     override func mouseDown(with event: NSEvent) {
         onMouseDownFocusRequest?(self)
         super.mouseDown(with: event)
+    }
+
+    func applyAppearance(isDark: Bool) {
+        textColor = .labelColor
+        backgroundColor = isDark
+            ? NSColor.white.withAlphaComponent(0.08)
+            : NSColor.black.withAlphaComponent(0.05)
+
+        if let placeholder = placeholderString {
+            placeholderAttributedString = NSAttributedString(
+                string: placeholder,
+                attributes: [
+                    .foregroundColor: NSColor.secondaryLabelColor,
+                    .font: font ?? NSFont.systemFont(ofSize: 12)
+                ]
+            )
+        }
     }
 }
