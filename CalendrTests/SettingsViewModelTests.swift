@@ -16,7 +16,7 @@ class SettingsViewModelTests {
 
     let autoLauncher = MockAutoLauncher()
     let autoUpdater = MockAutoUpdater()
-    let dateProvider = MockDateProvider()
+    let dateProvider = MockDateProvider(calendar: .gregorian.with(locale: Locale(identifier: "en_US")))
     let workspace = MockWorkspaceServiceProvider()
     let localStorage = MockLocalStorageProvider()
     let notificationCenter = NotificationCenter()
