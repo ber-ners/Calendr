@@ -76,7 +76,8 @@ enum EdgeDockBubbleUI {
         button.isBordered = false
         button.bezelStyle = .regularSquare
         button.imagePosition = .imageOnly
-        button.refusesFirstResponder = true
+        button.refusesFirstResponder = false
+        button.focusRingType = .default
         let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: weight)
         button.image = NSImage(systemSymbolName: symbolName, accessibilityDescription: accessibilityDescription)?
             .withSymbolConfiguration(config)
@@ -92,7 +93,8 @@ enum EdgeDockBubbleUI {
         button.font = .systemFont(ofSize: fontSize, weight: weight)
         button.bezelStyle = .rounded
         button.controlSize = .small
-        button.refusesFirstResponder = true
+        button.refusesFirstResponder = false
+        button.focusRingType = .default
         return button
     }
 

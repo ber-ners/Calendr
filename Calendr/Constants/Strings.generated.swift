@@ -17,6 +17,32 @@ internal enum Strings {
   internal static let quit = Strings.tr("Localizable", "quit", fallback: "Quit")
   /// Search
   internal static let search = Strings.tr("Localizable", "search", fallback: "Search")
+  internal enum About {
+    /// Based on Calendr — © 2021 - %@ Carlos César Neves Enumo (MIT License)
+    internal static func calendrCredit(_ p1: Any) -> String {
+      return Strings.tr("Localizable", "about.calendr_credit", String(describing: p1), fallback: "Based on Calendr — © 2021 - %@ Carlos César Neves Enumo (MIT License)")
+    }
+    /// Calendr GitHub Repository
+    internal static let calendrRepository = Strings.tr("Localizable", "about.calendr_repository", fallback: "Calendr GitHub Repository")
+    /// Close
+    internal static let close = Strings.tr("Localizable", "about.close", fallback: "Close")
+    /// Open Source Licenses & Acknowledgments
+    internal static let licensesAlertTitle = Strings.tr("Localizable", "about.licenses_alert_title", fallback: "Open Source Licenses & Acknowledgments")
+    /// Margin is built upon the following MIT-licensed open source projects:
+    internal static let licensesAlertMessage = Strings.tr("Localizable", "about.licenses_alert_message", fallback: "Margin is built upon the following MIT-licensed open source projects:")
+    /// Licenses & Acknowledgments…
+    internal static let licensesButton = Strings.tr("Localizable", "about.licenses_button", fallback: "Licenses & Acknowledgments…")
+    /// View full MIT License attributions for Calendr and Token Monitor
+    internal static let licensesHelp = Strings.tr("Localizable", "about.licenses_help", fallback: "View full MIT License attributions for Calendr and Token Monitor")
+    /// Licenses and Acknowledgments
+    internal static let licensesLabel = Strings.tr("Localizable", "about.licenses_label", fallback: "Licenses and Acknowledgments")
+    /// Open source license texts
+    internal static let licensesTextLabel = Strings.tr("Localizable", "about.licenses_text_label", fallback: "Open source license texts")
+    /// Edge Dock Calendar, Reminders & Quick Capture
+    internal static let subtitle = Strings.tr("Localizable", "about.subtitle", fallback: "Edge Dock Calendar, Reminders & Quick Capture")
+    /// Edge Dock inspired by Token Monitor — © 2026 Javis (MIT License)
+    internal static let tokenMonitorCredit = Strings.tr("Localizable", "about.token_monitor_credit", fallback: "Edge Dock inspired by Token Monitor — © 2026 Javis (MIT License)")
+  }
   internal enum AccessRequired {
     /// Calendar pending 'Full access' authorization
     internal static let calendars = Strings.tr("Localizable", "access_required.calendars", fallback: "Calendar pending 'Full access' authorization")
@@ -193,6 +219,34 @@ internal enum Strings {
       internal static let agenda = Strings.tr("Localizable", "event_list.summary.agenda", fallback: "Agenda")
     }
   }
+  internal enum Events {
+    /// Edit
+    internal static let edit = Strings.tr("Localizable", "events.edit", fallback: "Edit")
+    /// Edit %@
+    internal static func editItem(_ p1: Any) -> String {
+      return Strings.tr("Localizable", "events.edit_item", String(describing: p1), fallback: "Edit %@")
+    }
+    /// Free
+    internal static let free = Strings.tr("Localizable", "events.free", fallback: "Free")
+    /// Grant Calendar Access
+    internal static let grantCalendarAccess = Strings.tr("Localizable", "events.grant_calendar_access", fallback: "Grant Calendar Access")
+    /// No events remaining today
+    internal static let noEventsRemainingToday = Strings.tr("Localizable", "events.no_events_remaining_today", fallback: "No events remaining today")
+    /// Opens event details
+    internal static let opensEventDetails = Strings.tr("Localizable", "events.opens_event_details", fallback: "Opens event details")
+    /// %ld left
+    internal static func remainingCount(_ p1: Int) -> String {
+      return Strings.tr("Localizable", "events.remaining_count", p1, fallback: "%ld left")
+    }
+    /// Remaining events
+    internal static let remainingEvents = Strings.tr("Localizable", "events.remaining_events", fallback: "Remaining events")
+    /// UP NEXT
+    internal static let upNext = Strings.tr("Localizable", "events.up_next", fallback: "UP NEXT")
+    /// Up Next: %@
+    internal static func upNextLabel(_ p1: Any) -> String {
+      return Strings.tr("Localizable", "events.up_next_label", String(describing: p1), fallback: "Up Next: %@")
+    }
+  }
   internal enum Formatter {
     internal enum Date {
       /// Today
@@ -230,26 +284,92 @@ internal enum Strings {
     }
   }
   internal enum Inbox {
+    /// Archive
+    internal static let archive = Strings.tr("Localizable", "inbox.archive", fallback: "Archive")
+    /// Archive
+    internal static let archiveAction = Strings.tr("Localizable", "inbox.archive_action", fallback: "Archive")
+    /// Archive capture
+    internal static let archiveCapture = Strings.tr("Localizable", "inbox.archive_capture", fallback: "Archive capture")
     /// Enter to save to Inbox · Esc to close
     internal static let captureHint = Strings.tr("Localizable", "inbox.capture_hint", fallback: "Enter to save to Inbox · Esc to close")
+    /// Capture a thought, URL, or #tag...
+    internal static let capturePlaceholder = Strings.tr("Localizable", "inbox.capture_placeholder", fallback: "Capture a thought, URL, or #tag...")
+    /// Convert to Event
+    internal static let convertToEvent = Strings.tr("Localizable", "inbox.convert_to_event", fallback: "Convert to Event")
+    /// Converts this capture to a calendar event
+    internal static let convertToEventHelp = Strings.tr("Localizable", "inbox.convert_to_event_help", fallback: "Converts this capture to a calendar event")
+    /// Convert to Task
+    internal static let convertToTask = Strings.tr("Localizable", "inbox.convert_to_task", fallback: "Convert to Task")
+    /// Converts this capture to a reminder
+    internal static let convertToTaskHelp = Strings.tr("Localizable", "inbox.convert_to_task_help", fallback: "Converts this capture to a reminder")
+    /// Delete
+    internal static let delete = Strings.tr("Localizable", "inbox.delete", fallback: "Delete")
+    /// Delete capture
+    internal static let deleteCapture = Strings.tr("Localizable", "inbox.delete_capture", fallback: "Delete capture")
+    /// Edit
+    internal static let edit = Strings.tr("Localizable", "inbox.edit", fallback: "Edit")
+    /// Edit capture
+    internal static let editCapture = Strings.tr("Localizable", "inbox.edit_capture", fallback: "Edit capture")
     /// Empty
     internal static let empty = Strings.tr("Localizable", "inbox.empty", fallback: "Empty")
     /// %ld items
     internal static func itemCount(_ p1: Int) -> String {
       return Strings.tr("Localizable", "inbox.item_count", p1, fallback: "%ld items")
     }
+    /// No archived captures yet.
+    internal static let noArchived = Strings.tr("Localizable", "inbox.no_archived", fallback: "No archived captures yet.")
     /// No captures yet. Type below to add one.
     internal static let noCaptures = Strings.tr("Localizable", "inbox.no_captures", fallback: "No captures yet. Type below to add one.")
     /// No captures match your search.
     internal static let noMatches = Strings.tr("Localizable", "inbox.no_matches", fallback: "No captures match your search.")
     /// 1 item
     internal static let oneItem = Strings.tr("Localizable", "inbox.one_item", fallback: "1 item")
+    /// Open link %@
+    internal static func openLink(_ p1: Any) -> String {
+      return Strings.tr("Localizable", "inbox.open_link", String(describing: p1), fallback: "Open link %@")
+    }
+    /// Pending
+    internal static let pending = Strings.tr("Localizable", "inbox.pending", fallback: "Pending")
+    /// Pending captures
+    internal static let pendingCaptures = Strings.tr("Localizable", "inbox.pending_captures", fallback: "Pending captures")
+    /// Quick capture to Inbox...
+    internal static let quickAddPlaceholder = Strings.tr("Localizable", "inbox.quick_add_placeholder", fallback: "Quick capture to Inbox...")
+    /// Quick capture to Inbox
+    internal static let quickAddLabel = Strings.tr("Localizable", "inbox.quick_add_label", fallback: "Quick capture to Inbox")
+    /// Type a note, URL, or #tag and press Return to save
+    internal static let quickAddHelp = Strings.tr("Localizable", "inbox.quick_add_help", fallback: "Type a note, URL, or #tag and press Return to save")
     /// Quick Capture
     internal static let quickCapture = Strings.tr("Localizable", "inbox.quick_capture", fallback: "Quick Capture")
+    /// Restore
+    internal static let restore = Strings.tr("Localizable", "inbox.restore", fallback: "Restore")
+    /// Save capture
+    internal static let saveCapture = Strings.tr("Localizable", "inbox.save_capture", fallback: "Save capture")
+    /// Saves the note to your Margin Inbox
+    internal static let saveCaptureHelp = Strings.tr("Localizable", "inbox.save_capture_help", fallback: "Saves the note to your Margin Inbox")
     /// Couldn’t save to Inbox.
     internal static let saveFailed = Strings.tr("Localizable", "inbox.save_failed", fallback: "Couldn’t save to Inbox.")
+    /// Filter inbox captures by keyword
+    internal static let searchHelp = Strings.tr("Localizable", "inbox.search_help", fallback: "Filter inbox captures by keyword")
+    /// Search Inbox
+    internal static let searchLabel = Strings.tr("Localizable", "inbox.search_label", fallback: "Search Inbox")
+    /// Search Inbox...
+    internal static let searchPlaceholder = Strings.tr("Localizable", "inbox.search_placeholder", fallback: "Search Inbox...")
     /// Inbox
     internal static let title = Strings.tr("Localizable", "inbox.title", fallback: "Inbox")
+    /// -> Event
+    internal static let toEvent = Strings.tr("Localizable", "inbox.to_event", fallback: "-> Event")
+    /// -> Task
+    internal static let toTask = Strings.tr("Localizable", "inbox.to_task", fallback: "-> Task")
+    /// Unarchive
+    internal static let unarchiveAction = Strings.tr("Localizable", "inbox.unarchive_action", fallback: "Unarchive")
+    /// Unarchive capture
+    internal static let unarchiveCapture = Strings.tr("Localizable", "inbox.unarchive_capture", fallback: "Unarchive capture")
+    internal enum Converted {
+      /// Event
+      internal static let event = Strings.tr("Localizable", "inbox.converted.event", fallback: "Event")
+      /// Reminder
+      internal static let reminder = Strings.tr("Localizable", "inbox.converted.reminder", fallback: "Reminder")
+    }
   }
   internal enum InboxConversion {
     /// This capture is no longer available to convert.

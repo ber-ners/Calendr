@@ -27,9 +27,11 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
     var onInboxSearchQueryChange: ((String) -> Void)?
     var onAddCapture: ((String) -> Bool)?
     var onUpdateCapture: ((UUID, String) -> Void)?
+    var onAttemptUpdateCapture: ((UUID, String) -> Bool)?
     var onConvertCaptureToReminder: ((UUID) -> Void)?
     var onConvertCaptureToEvent: ((UUID) -> Void)?
     var onArchiveCapture: ((UUID) -> Void)?
+    var onRestoreCapture: ((UUID) -> Void)?
     var onDeleteCapture: ((UUID) -> Void)?
     var onOpenQuickCapture: (() -> Void)?
     var onInboxLayoutChange: (() -> Void)?
@@ -117,17 +119,36 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
             quickAddView.configure(referenceDate: referenceDate, calendar: calendar)
         case .inbox:
             let inbox = snapshot?.inbox ?? .empty
-            let rows = inbox.visibleItems.map { item in
+            let pendingRows = inbox.visibleItems.map { item in
                 InboxRowModel(
                     id: item.id,
                     text: item.text,
                     detectedURLs: item.detectedURLs,
                     tags: item.tags,
                     createdAt: item.createdAt,
-                    isArchived: item.status == .archived
+                    isArchived: false,
+                    convertedKind: item.convertedKind
                 )
             }
-            inboxView.configure(items: rows, totalPendingCount: inbox.pendingCount)
+            let filteredArchived = inbox.searchQuery.isEmpty
+                ? inbox.archivedItems
+                : inbox.archivedItems.filter { $0.matches(query: inbox.searchQuery) }
+            let archivedRows = filteredArchived.map { item in
+                InboxRowModel(
+                    id: item.id,
+                    text: item.text,
+                    detectedURLs: item.detectedURLs,
+                    tags: item.tags,
+                    createdAt: item.createdAt,
+                    isArchived: item.status != .pending,
+                    convertedKind: item.convertedKind
+                )
+            }
+            inboxView.configure(
+                items: pendingRows,
+                archivedItems: archivedRows,
+                totalPendingCount: inbox.pendingCount
+            )
         }
 
         invalidateIntrinsicContentSize()
@@ -219,9 +240,17 @@ final class EdgeDockBubbleHostView: EdgeDockFlippedView {
         inboxView.onSearchQueryChange = { [weak self] in self?.onInboxSearchQueryChange?($0) }
         inboxView.onAddItem = { [weak self] in self?.onAddCapture?($0) ?? false }
         inboxView.onUpdateItem = { [weak self] in self?.onUpdateCapture?($0, $1) }
+        inboxView.onAttemptUpdateItem = { [weak self] id, text in
+            if let handler = self?.onAttemptUpdateCapture {
+                return handler(id, text)
+            }
+            self?.onUpdateCapture?(id, text)
+            return true
+        }
         inboxView.onConvertToReminder = { [weak self] in self?.onConvertCaptureToReminder?($0) }
         inboxView.onConvertToEvent = { [weak self] in self?.onConvertCaptureToEvent?($0) }
         inboxView.onArchiveItem = { [weak self] in self?.onArchiveCapture?($0) }
+        inboxView.onRestoreItem = { [weak self] in self?.onRestoreCapture?($0) }
         inboxView.onDeleteItem = { [weak self] in self?.onDeleteCapture?($0) }
         inboxView.onPreferredHeightChange = { [weak self] in self?.onInboxLayoutChange?() }
     }

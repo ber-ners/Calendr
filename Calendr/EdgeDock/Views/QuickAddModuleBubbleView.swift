@@ -115,7 +115,8 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
 
         kindSwitch.selectedSegment = 0
         kindSwitch.controlSize = .small
-        kindSwitch.refusesFirstResponder = true
+        kindSwitch.refusesFirstResponder = false
+        kindSwitch.focusRingType = .default
         kindSwitch.target = self
         kindSwitch.action = #selector(handleKindChanged)
         kindSwitch.setAccessibilityLabel("Item type")
@@ -136,7 +137,8 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
 
         dateChipSwitch.selectedSegment = 0
         dateChipSwitch.controlSize = .small
-        dateChipSwitch.refusesFirstResponder = true
+        dateChipSwitch.refusesFirstResponder = false
+        dateChipSwitch.focusRingType = .default
         dateChipSwitch.setAccessibilityLabel("Due date")
         dateChipSwitch.setAccessibilityHelp("Choose Today or Tomorrow")
         dateChipSwitch.setAccessibilityIdentifier("edgeDock.quickAdd.dateSwitch")
@@ -166,6 +168,7 @@ final class QuickAddModuleBubbleView: EdgeDockFlippedView, NSTextFieldDelegate {
         dateChipSwitch.nextKeyView = addButton
         addButton.nextKeyView = fullEditorButton
         fullEditorButton.nextKeyView = quickCaptureButton
+        quickCaptureButton.nextKeyView = kindSwitch
         let footerRow = NSStackView(views: [fullEditorButton, quickCaptureButton])
             .with(alignment: .centerY)
 

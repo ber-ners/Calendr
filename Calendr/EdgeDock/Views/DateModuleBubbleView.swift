@@ -258,7 +258,8 @@ final class DateModuleBubbleView: EdgeDockFlippedView {
                 button.title = "\(dayNumber)"
                 button.isBordered = false
                 button.bezelStyle = .regularSquare
-                button.refusesFirstResponder = true
+                button.refusesFirstResponder = false
+                button.focusRingType = .default
                 button.wantsLayer = true
                 button.layer?.cornerRadius = 6
                 button.font = .monospacedDigitSystemFont(ofSize: 10.5, weight: isToday || isSelected ? .bold : .regular)
@@ -315,6 +316,16 @@ final class DateModuleBubbleView: EdgeDockFlippedView {
 
             gridContainer.addArrangedSubview(weekRow)
             weekRow.width(equalTo: gridContainer.widthAnchor)
+        }
+
+        if let firstDayButton = dayCells.first?.button {
+            nextDayButton.nextKeyView = firstDayButton
+            for index in 0..<(dayCells.count - 1) {
+                dayCells[index].button.nextKeyView = dayCells[index + 1].button
+            }
+            dayCells.last?.button.nextKeyView = openCalendarButton
+        } else {
+            nextDayButton.nextKeyView = openCalendarButton
         }
     }
 

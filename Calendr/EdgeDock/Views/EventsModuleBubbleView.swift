@@ -22,21 +22,21 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
     private var listEvents: [EventModel] = []
 
     private let rootStack = NSStackView(.vertical)
-    private let titleLabel = NSTextField(labelWithString: "Events")
+    private let titleLabel = NSTextField(labelWithString: Strings.Settings.events)
     private let countBadge = EdgeDockBubbleUI.makeHeaderBadge(text: "0")
     private let separator = EdgeDockBubbleUI.makeSeparator()
 
     private lazy var permissionCard = EdgeDockBubbleUI.makePermissionCard(
         symbolName: "calendar.badge.exclamationmark",
         message: Strings.AccessRequired.calendars,
-        buttonTitle: "Grant Calendar Access",
+        buttonTitle: Strings.Events.grantCalendarAccess,
         accentColor: .systemOrange,
         target: self,
         action: #selector(handleGrantAccess)
     )
 
-    private let upNextCard = EdgeDockFlippedView()
-    private let upNextBadge = NSTextField(labelWithString: "UP NEXT")
+    private let upNextCard = UpNextCardView()
+    private let upNextBadge = NSTextField(labelWithString: Strings.Events.upNext)
     private let upNextCountdown = NSTextField(labelWithString: "")
     private let upNextTitle = NSTextField(wrappingLabelWithString: "")
     private let upNextTime = NSTextField(labelWithString: "")
@@ -73,8 +73,10 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
         self.calendar = calendar
         self.nextEvent = state.nextEvent
 
-        countBadge.stringValue = state.remainingTodayCount > 0 ? "\(state.remainingTodayCount) left" : "Free"
-        countBadge.setAccessibilityLabel("Remaining events")
+        countBadge.stringValue = state.remainingTodayCount > 0
+            ? Strings.Events.remainingCount(state.remainingTodayCount)
+            : Strings.Events.free
+        countBadge.setAccessibilityLabel(Strings.Events.remainingEvents)
         countBadge.setAccessibilityValue(countBadge.stringValue)
 
         permissionCard.isHidden = hasCalendarAccess
@@ -91,9 +93,9 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
                 let countdownSuffix = state.nextEventCountdownText.map { ", \($0)" } ?? ""
                 upNextCard.setAccessibilityElement(true)
                 upNextCard.setAccessibilityRole(.button)
-                upNextCard.setAccessibilityLabel("Up Next: \(next.title)")
+                upNextCard.setAccessibilityLabel(Strings.Events.upNextLabel(next.title))
                 upNextCard.setAccessibilityValue("\(upNextTime.stringValue)\(countdownSuffix)")
-                upNextCard.setAccessibilityHelp("Opens event details")
+                upNextCard.setAccessibilityHelp(Strings.Events.opensEventDetails)
                 upNextCard.setAccessibilityIdentifier("edgeDock.events.upNext")
             } else {
                 upNextCard.isHidden = true
@@ -113,7 +115,7 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
         wantsLayer = true
         clipsToBounds = true
         setAccessibilityRole(.group)
-        setAccessibilityLabel("Events")
+        setAccessibilityLabel(Strings.Settings.events)
         setAccessibilityIdentifier("edgeDock.bubble.events")
 
         _ = rootStack
@@ -195,6 +197,9 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
         cardStack.edges(equalTo: upNextCard)
         topRow.width(equalTo: cardStack.widthAnchor, constant: -20)
 
+        upNextCard.onPress = { [weak self] in
+            self?.handleUpNextClick()
+        }
         let click = NSClickGestureRecognizer(target: self, action: #selector(handleUpNextClick))
         upNextCard.addGestureRecognizer(click)
     }
@@ -207,20 +212,27 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
         listEvents = events
 
         if events.isEmpty {
-            let emptyLabel = NSTextField(labelWithString: "No events today")
+            let emptyLabel = NSTextField(labelWithString: Strings.Events.noEventsRemainingToday)
             emptyLabel.font = .systemFont(ofSize: 12)
             emptyLabel.textColor = .tertiaryLabelColor
             emptyLabel.alignment = .center
             eventsStack.addArrangedSubview(emptyLabel)
             emptyLabel.width(equalTo: eventsStack.widthAnchor)
             scrollContainer.heightConstraint.constant = 32
+            upNextCard.nextKeyView = nil
             return
         }
 
+        var keyViews: [NSView] = upNextCard.isHidden ? [] : [upNextCard]
         for (index, event) in events.enumerated() {
-            let row = makeEventRow(event: event, index: index)
+            let (row, rowKeyViews) = makeEventRow(event: event, index: index)
             eventsStack.addArrangedSubview(row)
             row.width(equalTo: eventsStack.widthAnchor)
+            keyViews.append(contentsOf: rowKeyViews)
+        }
+
+        for index in 0..<keyViews.count {
+            keyViews[index].nextKeyView = keyViews[(index + 1) % keyViews.count]
         }
 
         eventsStack.layoutSubtreeIfNeeded()
@@ -228,7 +240,7 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
         scrollContainer.heightConstraint.constant = min(max(contentHeight, 28), 220)
     }
 
-    private func makeEventRow(event: EventModel, index: Int) -> NSView {
+    private func makeEventRow(event: EventModel, index: Int) -> (view: NSView, keyViews: [NSView]) {
         let dot = EdgeDockFlippedView()
         dot.wantsLayer = true
         dot.layer?.cornerRadius = 4
@@ -247,30 +259,32 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
         titleButton.alignment = .left
         titleButton.lineBreakMode = .byTruncatingTail
         titleButton.font = .systemFont(ofSize: 12)
-        titleButton.refusesFirstResponder = true
+        titleButton.refusesFirstResponder = false
+        titleButton.focusRingType = .default
         titleButton.tag = index
         titleButton.target = self
         titleButton.action = #selector(handleOpenEvent(_:))
         titleButton.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         titleButton.setAccessibilityLabel("\(event.title), \(formattedStartLabel(for: event))")
-        titleButton.setAccessibilityHelp("Opens event details")
+        titleButton.setAccessibilityHelp(Strings.Events.opensEventDetails)
         titleButton.setAccessibilityIdentifier("edgeDock.events.item.\(index)")
 
         let editButton = EdgeDockBubbleUI.makeSymbolButton(
             symbolName: "pencil",
-            accessibilityDescription: "Edit",
+            accessibilityDescription: Strings.Events.edit,
             pointSize: 11.5
         )
         editButton.tag = index
         editButton.target = self
         editButton.action = #selector(handleEditEvent(_:))
         editButton.setContentHuggingPriority(.required, for: .horizontal)
-        editButton.setAccessibilityLabel("Edit \(event.title)")
+        editButton.setAccessibilityLabel(Strings.Events.editItem(event.title))
         editButton.setAccessibilityIdentifier("edgeDock.events.edit.\(index)")
 
-        return NSStackView(views: [dot, timeLabel, titleButton, NSView(), editButton])
+        let row = NSStackView(views: [dot, timeLabel, titleButton, NSView(), editButton])
             .with(alignment: .centerY)
             .with(spacing: 6)
+        return (row, [titleButton, editButton])
     }
 
     private func formattedStartLabel(for event: EventModel) -> String {
@@ -320,5 +334,33 @@ final class EventsModuleBubbleView: EdgeDockFlippedView {
     @objc private func handleEditEvent(_ sender: NSButton) {
         guard listEvents.indices.contains(sender.tag) else { return }
         onEditItem?(listEvents[sender.tag])
+    }
+}
+
+private final class UpNextCardView: EdgeDockFlippedView {
+
+    var onPress: (() -> Void)?
+
+    override var acceptsFirstResponder: Bool { true }
+
+    override var focusRingMaskBounds: NSRect { bounds }
+
+    override func drawFocusRingMask() {
+        NSBezierPath(roundedRect: bounds, xRadius: 10, yRadius: 10).fill()
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 49 || event.keyCode == 36 || event.keyCode == 76
+            || event.charactersIgnoringModifiers == " "
+            || event.charactersIgnoringModifiers == "\r" {
+            onPress?()
+            return
+        }
+        super.keyDown(with: event)
+    }
+
+    override func accessibilityPerformPress() -> Bool {
+        onPress?()
+        return true
     }
 }

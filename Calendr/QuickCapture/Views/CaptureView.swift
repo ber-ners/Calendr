@@ -42,7 +42,7 @@ final class CaptureView: EdgeDockFlippedView, NSTextFieldDelegate {
     private let chipsStack = NSStackView(.horizontal)
     private let separator = EdgeDockBubbleUI.makeSeparator()
     private let hintsLabel = NSTextField(labelWithString: Strings.Inbox.captureHint)
-    private let saveButton = EdgeDockBubbleUI.makePillButton(title: "Save", fontSize: 11.5, weight: .semibold)
+    private let saveButton = EdgeDockBubbleUI.makePillButton(title: Strings.Editor.save, fontSize: 11.5, weight: .semibold)
 
     private var currentMetadata: CapturePreviewMetadata = .empty
     private var lastReportedHeight: CGFloat = 0
@@ -146,7 +146,7 @@ final class CaptureView: EdgeDockFlippedView, NSTextFieldDelegate {
         inputField.font = .systemFont(ofSize: 13.5)
         inputField.focusRingType = .default
         inputField.drawsBackground = true
-        inputField.placeholderString = "Capture a thought, URL, or #tag..."
+        inputField.placeholderString = Strings.Inbox.capturePlaceholder
         inputField.setAccessibilityLabel(Strings.Inbox.quickCapture)
         inputField.setAccessibilityHelp(Strings.Inbox.captureHint)
         inputField.setAccessibilityIdentifier("quickCapture.inputField")
@@ -183,8 +183,8 @@ final class CaptureView: EdgeDockFlippedView, NSTextFieldDelegate {
         saveButton.keyEquivalent = "\r"
         saveButton.target = self
         saveButton.action = #selector(handleSaveTapped)
-        saveButton.setAccessibilityLabel("Save capture")
-        saveButton.setAccessibilityHelp("Saves the note to your Margin Inbox")
+        saveButton.setAccessibilityLabel(Strings.Inbox.saveCapture)
+        saveButton.setAccessibilityHelp(Strings.Inbox.saveCaptureHelp)
         saveButton.setAccessibilityIdentifier("quickCapture.saveButton")
         inputField.nextKeyView = saveButton
         saveButton.nextKeyView = inputField

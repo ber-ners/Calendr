@@ -36,14 +36,14 @@ class AboutViewController: NSViewController, SettingsUI {
         linkView.isEditable = false
         linkView.alignment = .center
         linkView.height(equalTo: 15)
-        linkView.setAccessibilityLabel("Calendr GitHub Repository")
+        linkView.setAccessibilityLabel(Strings.About.calendrRepository)
         linkView.setAccessibilityIdentifier("about.calendrLink")
 
         licensesButton = NSButton()
-        licensesButton.title = "Licenses & Acknowledgments…"
+        licensesButton.title = Strings.About.licensesButton
         licensesButton.bezelStyle = .accessoryBarAction
-        licensesButton.setAccessibilityLabel("Licenses and Acknowledgments")
-        licensesButton.setAccessibilityHelp("View full MIT License attributions for Calendr and Token Monitor")
+        licensesButton.setAccessibilityLabel(Strings.About.licensesLabel)
+        licensesButton.setAccessibilityHelp(Strings.About.licensesHelp)
         licensesButton.setAccessibilityIdentifier("about.licensesButton")
 
         newVersionButton = NSButton()
@@ -91,7 +91,7 @@ class AboutViewController: NSViewController, SettingsUI {
         titleLabel.setAccessibilityIdentifier("about.appTitle")
 
         let subtitleLabel = Label(
-            text: "Edge Dock Calendar, Reminders & Quick Capture",
+            text: Strings.About.subtitle,
             font: .systemFont(ofSize: 12),
             color: .secondaryLabelColor,
             align: .center
@@ -99,7 +99,7 @@ class AboutViewController: NSViewController, SettingsUI {
         subtitleLabel.setAccessibilityIdentifier("about.appSubtitle")
 
         let calendrCreditLabel = Label(
-            text: "Based on Calendr — © 2020–\(BuildConfig.date.suffix(4)) Carlos Enumo (MIT License)",
+            text: Strings.About.calendrCredit(String(BuildConfig.date.suffix(4))),
             font: .systemFont(ofSize: 11.5),
             color: .secondaryLabelColor,
             align: .center
@@ -107,7 +107,7 @@ class AboutViewController: NSViewController, SettingsUI {
         calendrCreditLabel.setAccessibilityIdentifier("about.calendrCredit")
 
         let tokenMonitorCreditLabel = Label(
-            text: "Edge Dock inspired by Token Monitor — © 2026 Javis (MIT License)",
+            text: Strings.About.tokenMonitorCredit,
             font: .systemFont(ofSize: 11.5),
             color: .secondaryLabelColor,
             align: .center
@@ -186,10 +186,10 @@ class AboutViewController: NSViewController, SettingsUI {
 
     @objc private func showLicenses() {
         let alert = NSAlert()
-        alert.messageText = "Open Source Licenses & Acknowledgments"
-        alert.informativeText = "Margin is built upon the following MIT-licensed open source projects:"
+        alert.messageText = Strings.About.licensesAlertTitle
+        alert.informativeText = Strings.About.licensesAlertMessage
         alert.alertStyle = .informational
-        alert.addButton(withTitle: "Close")
+        alert.addButton(withTitle: Strings.About.close)
 
         let scrollView = NSScrollView(frame: NSRect(x: 0, y: 0, width: 420, height: 260))
         scrollView.hasVerticalScroller = true
@@ -200,8 +200,8 @@ class AboutViewController: NSViewController, SettingsUI {
         textView.isSelectable = true
         textView.font = .monospacedSystemFont(ofSize: 11, weight: .regular)
         textView.textContainerInset = NSSize(width: 8, height: 8)
-        textView.string = Self.mitAttributionsText
-        textView.setAccessibilityLabel("Open source license texts")
+        textView.string = Self.loadLicensesText()
+        textView.setAccessibilityLabel(Strings.About.licensesTextLabel)
         textView.setAccessibilityIdentifier("about.licensesTextView")
 
         scrollView.documentView = textView
@@ -214,9 +214,24 @@ class AboutViewController: NSViewController, SettingsUI {
         }
     }
 
+    private static func loadLicensesText() -> String {
+        let candidates: [URL?] = [
+            Bundle.main.url(forResource: "THIRD_PARTY_NOTICES", withExtension: "md"),
+            Bundle.main.url(forResource: "LICENSE", withExtension: nil),
+            Bundle.main.url(forResource: "LICENSE", withExtension: "txt")
+        ]
+        for url in candidates.compactMap({ $0 }) {
+            if let contents = try? String(contentsOf: url, encoding: .utf8),
+               !contents.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return contents
+            }
+        }
+        return mitAttributionsText
+    }
+
     private static let mitAttributionsText = """
     1. Calendr
-    Copyright (c) 2020 Carlos Enumo (https://github.com/pakerwreah/Calendr)
+    Copyright (c) 2021 Carlos César Neves Enumo (https://github.com/pakerwreah/Calendr)
 
     2. Token Monitor
     Copyright (c) 2026 Javis
