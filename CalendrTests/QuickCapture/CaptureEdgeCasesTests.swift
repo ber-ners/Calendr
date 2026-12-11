@@ -226,6 +226,57 @@ struct CaptureEdgeCasesTests {
         #expect(fixture.latest?.inbox.archivedItems == [])
         #expect(fixture.store.items.take(1).lastValue()?.first?.status == .pending)
     }
+
+    @Test func storeMutationReturnsFalseWhenDiskWriteFails() throws {
+        let fixture = CaptureEdgeCaseFixture()
+        let store = fixture.store
+        let item = try #require(store.add(text: "Persist me"))
+        let dir = fixture.url.deletingLastPathComponent()
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: dir.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: dir.path) }
+
+        #expect(store.add(text: "Blocked") == nil)
+        #expect(!store.update(id: item.id, text: "Edited"))
+        #expect(!store.archive(id: item.id))
+        #expect(!store.delete(id: item.id))
+        #expect(!store.markConverted(id: item.id, kind: .reminder, archive: true))
+        #expect(store.items.take(1).lastValue() == [item])
+    }
+
+    @Test func durableConversionReceiptPreventsDuplicateEventKitSaveAcrossRestarts() throws {
+        let fixture = InboxDashboardFixture()
+        let item = try #require(fixture.store.add(text: "Follow up with Alex"))
+
+        let failingStore = FailingInboxUpdateStore(wrapping: fixture.store)
+        let firstConverter = CaptureConverter(
+            calendarService: fixture.service, store: failingStore, dateProvider: fixture.dateProvider
+        )
+        var firstError: Error?
+        firstConverter.convertToReminder(
+            id: item.id, calendarId: fixture.list.id, date: fixture.dateProvider.now, isAllDay: true
+        )
+        .subscribe(onError: { firstError = $0 })
+        .disposed(by: fixture.bag)
+
+        #expect(firstError as? CaptureConversionError == .inboxUpdateFailed)
+        #expect(fixture.service.reminderArgs.count == 1)
+
+        // Simulate app restart with a fresh CaptureConverter pointing at the same storage directory.
+        let restartedConverter = CaptureConverter(
+            calendarService: fixture.service, store: fixture.store, dateProvider: fixture.dateProvider
+        )
+        var completed = false
+        restartedConverter.convertToReminder(
+            id: item.id, calendarId: fixture.list.id, date: fixture.dateProvider.now, isAllDay: true
+        )
+        .subscribe(onCompleted: { completed = true })
+        .disposed(by: fixture.bag)
+
+        #expect(completed)
+        #expect(fixture.service.reminderArgs.count == 1)
+        #expect(fixture.store.items.take(1).lastValue()?.first?.status == .archived)
+        #expect(fixture.store.items.take(1).lastValue()?.first?.convertedKind == .reminder)
+    }
 }
 
 private final class CaptureEdgeCaseFixture {
@@ -332,4 +383,25 @@ private final class InboxCalendarService: MockCalendarServiceProvider {
         eventArgs.append((title, calendar, start, end, isAllDay, location, url, notes, alertOffset, timeZone))
         return eventResult
     }
+}
+
+private final class FailingInboxUpdateStore: CaptureStoring {
+    private let wrapped: CaptureStore
+
+    init(wrapping wrapped: CaptureStore) {
+        self.wrapped = wrapped
+    }
+
+    var storageURL: URL { wrapped.storageURL }
+    var items: Observable<[CaptureItem]> { wrapped.items }
+    var pendingItems: Observable<[CaptureItem]> { wrapped.pendingItems }
+    var pendingCount: Observable<Int> { wrapped.pendingCount }
+
+    func add(text: String) -> CaptureItem? { wrapped.add(text: text) }
+    func update(id: UUID, text: String) -> Bool { wrapped.update(id: id, text: text) }
+    func delete(id: UUID) -> Bool { wrapped.delete(id: id) }
+    func markConverted(id: UUID, kind: CaptureConversionKind, archive: Bool) -> Bool { false }
+    func archive(id: UUID) -> Bool { wrapped.archive(id: id) }
+    func restore(id: UUID) -> Bool { wrapped.restore(id: id) }
+    func search(query: String) -> Observable<[CaptureItem]> { wrapped.search(query: query) }
 }

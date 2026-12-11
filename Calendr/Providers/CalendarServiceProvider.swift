@@ -24,8 +24,8 @@ protocol CalendarServiceProviding {
     var changeObservable: Observable<Void> { get }
 
     func calendars() -> Single<[CalendarModel]>
-    func calendars(forNew type: CalendarEntityType) -> Single<[CalendarModel]>
-    func defaultCalendar(forNew type: CalendarEntityType) -> CalendarModel?
+    func calendars(forNew type: CalendarEntityType, includeAccountEmail: Bool) -> Single<[CalendarModel]>
+    func defaultCalendar(forNew type: CalendarEntityType, includeAccountEmail: Bool) -> CalendarModel?
     func hasAccess(to entityType: CalendarEntityType) -> Bool
     func events(from start: Date, to end: Date, calendars: [String]) -> Single<[EventModel]>
     func calendarEvents(from start: Date, to end: Date, calendars: [String]) -> Single<[EventModel]>
@@ -33,7 +33,9 @@ protocol CalendarServiceProviding {
     func undatedIncompleteReminders(calendars: [String]) -> Single<[EventModel]>
 
     func createReminder(title: String, calendar: String, date: Date, isAllDay: Bool, notes: String?) -> Completable
-    func updateReminder(id: String, title: String, calendar: String, date: Date, isAllDay: Bool, notes: String?) -> Completable
+    func updateReminder(
+        id: String, title: String, calendar: String, date: Date?, isAllDay: Bool, notes: String?, updateDueDate: Bool
+    ) -> Completable
     func createEvent(
         title: String,
         calendar: String,
@@ -48,7 +50,9 @@ protocol CalendarServiceProviding {
     ) -> Completable
     func updateEvent(
         id: String,
+        eventIdentifier: String?,
         occurrenceDate: Date,
+        originalStart: Date,
         title: String,
         calendar: String,
         start: Date,
@@ -58,15 +62,36 @@ protocol CalendarServiceProviding {
         url: URL?,
         notes: String?,
         alertOffset: TimeInterval?,
-        timeZone: TimeZone
+        timeZone: TimeZone?,
+        fields: Set<EventEditField>
     ) -> Completable
-    func completeReminder(id: String, complete: Bool) -> Completable
-    func rescheduleReminder(id: String, to: Date, isAllDay: Bool) -> Completable
+    func completeReminder(id: String, complete: Bool, allowLegacyRecovery: Bool) -> Completable
+    func rescheduleReminder(
+        id: String, to: Date, isAllDay: Bool, preserveCompletion: Bool, preserveAlarms: Bool
+    ) -> Completable
 
     func changeEventStatus(id: String, date: Date, to: EventStatus) -> Completable
     func deleteEvent(id: String, date: Date, scope: EventDeletionScope) -> Completable
 
     @MainActor func requestAccess()
+}
+
+extension CalendarServiceProviding {
+    func calendars(forNew type: CalendarEntityType) -> Single<[CalendarModel]> {
+        calendars(forNew: type, includeAccountEmail: true)
+    }
+
+    func defaultCalendar(forNew type: CalendarEntityType) -> CalendarModel? {
+        defaultCalendar(forNew: type, includeAccountEmail: true)
+    }
+
+    func completeReminder(id: String, complete: Bool) -> Completable {
+        completeReminder(id: id, complete: complete, allowLegacyRecovery: true)
+    }
+
+    func rescheduleReminder(id: String, to date: Date, isAllDay: Bool) -> Completable {
+        rescheduleReminder(id: id, to: date, isAllDay: isAllDay, preserveCompletion: false, preserveAlarms: false)
+    }
 }
 
 // NOTE: make sure every public method responds on MainScheduler
@@ -202,11 +227,11 @@ class CalendarServiceProvider: CalendarServiceProviding {
     func calendars() -> Single<[CalendarModel]> {
 
         storeCalendars()
-            .map { $0.map(CalendarModel.init(from:)) }
+            .map { $0.map { CalendarModel(from: $0) } }
             .observe(on: MainScheduler.instance)
     }
 
-    func calendars(forNew type: CalendarEntityType) -> Single<[CalendarModel]> {
+    func calendars(forNew type: CalendarEntityType, includeAccountEmail: Bool) -> Single<[CalendarModel]> {
 
         Single.create { [store] observer in
             do {
@@ -216,7 +241,7 @@ class CalendarServiceProvider: CalendarServiceProviding {
 
                 let calendars = store.calendars(for: type.entityType)
                     .filter(\.allowsContentModifications)
-                    .map(CalendarModel.init(from:))
+                    .map { CalendarModel(from: $0, includeAccountEmail: includeAccountEmail) }
 
                 guard !calendars.isEmpty else {
                     throw .unexpected("No \(type.description) calendar with write access")
@@ -233,12 +258,12 @@ class CalendarServiceProvider: CalendarServiceProviding {
         .observe(on: MainScheduler.instance)
     }
 
-    func defaultCalendar(forNew type: CalendarEntityType) -> CalendarModel? {
+    func defaultCalendar(forNew type: CalendarEntityType, includeAccountEmail: Bool) -> CalendarModel? {
         let cal = switch type {
             case .event: store.defaultCalendarForNewEvents
             case .reminder: store.defaultCalendarForNewReminders()
         }
-        return cal.map(CalendarModel.init(from:))
+        return cal.map { CalendarModel(from: $0, includeAccountEmail: includeAccountEmail) }
     }
 
     func hasAccess(to entityType: CalendarEntityType) -> Bool {
@@ -246,14 +271,15 @@ class CalendarServiceProvider: CalendarServiceProviding {
     }
 
     func events(from start: Date, to end: Date, calendars ids: [String]) -> Single<[EventModel]> {
+        let calendarSnapshot = dateProvider.calendar
 
-        storeCalendars(with: ids)
+        return storeCalendars(with: ids)
             .flatMap { [weak self] calendars -> Single<[EventModel]> in
                 guard let self, !calendars.isEmpty else { return .just([]) }
 
                 return Single.zip(
-                    fetchEvents(from: start, to: end, calendars: calendars),
-                    fetchReminders(from: start, to: end, calendars: calendars)
+                    fetchEvents(from: start, to: end, calendars: calendars, calendarSnapshot: calendarSnapshot, includeLegacyMetadata: true),
+                    fetchReminders(from: start, to: end, calendars: calendars, calendarSnapshot: calendarSnapshot)
                 )
                 .map(+)
             }
@@ -262,24 +288,31 @@ class CalendarServiceProvider: CalendarServiceProviding {
 
     func calendarEvents(from start: Date, to end: Date, calendars ids: [String]) -> Single<[EventModel]> {
         guard !ids.isEmpty, hasAccess(to: .event) else { return .just([]) }
+        let calendarSnapshot = dateProvider.calendar
 
         return storeCalendars(with: ids, entityTypes: [.event])
             .flatMap { [weak self] calendars -> Single<[EventModel]> in
                 guard let self, !calendars.isEmpty else { return .just([]) }
-                return fetchEvents(from: start, to: end, calendars: calendars)
+                return fetchEvents(
+                    from: start, to: end, calendars: calendars, calendarSnapshot: calendarSnapshot, includeLegacyMetadata: false
+                )
             }
             .observe(on: MainScheduler.instance)
     }
 
-    private func fetchEvents(from start: Date, to end: Date, calendars: [EKCalendar]) -> Single<[EventModel]> {
-        return Single.create { [store, dateProvider] observer in
+    private func fetchEvents(
+        from start: Date, to end: Date, calendars: [EKCalendar], calendarSnapshot: Calendar, includeLegacyMetadata: Bool
+    ) -> Single<[EventModel]> {
+        Single.create { [store] observer in
             guard store.hasAccess(to: .event) else {
                 observer(.success([]))
                 return Disposables.create()
             }
             let predicate = store.predicateForEvents(withStart: start, end: end, calendars: calendars)
 
-            let events = store.events(matching: predicate).compactMap { EventModel(from: $0, dateProvider: dateProvider) }
+            let events = store.events(matching: predicate).compactMap {
+                EventModel(from: $0, calendarSnapshot: calendarSnapshot, includeLegacyMetadata: includeLegacyMetadata)
+            }
 
             observer(.success(events))
 
@@ -288,7 +321,9 @@ class CalendarServiceProvider: CalendarServiceProviding {
         .subscribe(on: ConcurrentDispatchQueueScheduler(qos: .userInteractive))
     }
 
-    private func fetchReminders(from start: Date, to end: Date, calendars: [EKCalendar]) -> Single<[EventModel]> {
+    private func fetchReminders(
+        from start: Date, to end: Date, calendars: [EKCalendar], calendarSnapshot: Calendar
+    ) -> Single<[EventModel]> {
 
         guard store.hasAccess(to: .reminder) else { return .just([]) }
 
@@ -320,11 +355,11 @@ class CalendarServiceProvider: CalendarServiceProviding {
         }
         .subscribe(on: ConcurrentDispatchQueueScheduler(qos: .userInteractive))
 
-        return Single.zip(incomplete, completed).map { [dateProvider] in
+        return Single.zip(incomplete, completed).map {
             Array(
                 Dictionary(grouping: $0 + $1, by: \.calendarItemIdentifier)
                     .compactMapValues {
-                        $0.first.flatMap { EventModel(from: $0, dateProvider: dateProvider) }
+                        $0.first.flatMap { EventModel(from: $0, calendarSnapshot: calendarSnapshot) }
                     }
                     .values
             )
@@ -333,15 +368,15 @@ class CalendarServiceProvider: CalendarServiceProviding {
 
     func dueAndOverdueReminders(on date: Date, calendars: [String]) -> Single<[EventModel]> {
         guard !calendars.isEmpty, hasAccess(to: .reminder) else { return .just([]) }
-        let calendar = dateProvider.calendar
-        let day = calendar.dateInterval(of: .day, for: date)!
+        let calendarSnapshot = dateProvider.calendar
+        let day = calendarSnapshot.dateInterval(of: .day, for: date)!
 
         // EventKit's completed predicate filters by completion date. Use the due date
         // instead so reminders completed early or without a completion timestamp count.
-        return dashboardReminders(calendars: calendars, matching: { store, calendars in
+        return dashboardReminders(calendars: calendars, calendarSnapshot: calendarSnapshot, matching: { store, calendars in
             store.predicateForReminders(in: calendars)
         }) { reminder in
-            guard let due = reminder.dueDateComponents.flatMap(calendar.date(from:)) else { return nil }
+            guard let due = reminder.dueDateComponents.flatMap(calendarSnapshot.date(from:)) else { return nil }
             guard due < day.end, !reminder.isCompleted || due >= day.start else { return nil }
             return due
         }
@@ -349,8 +384,9 @@ class CalendarServiceProvider: CalendarServiceProviding {
 
     func undatedIncompleteReminders(calendars: [String]) -> Single<[EventModel]> {
         guard !calendars.isEmpty, hasAccess(to: .reminder) else { return .just([]) }
-        let referenceDate = dateProvider.calendar.startOfDay(for: dateProvider.now)
-        return dashboardReminders(calendars: calendars, matching: { store, calendars in
+        let calendarSnapshot = dateProvider.calendar
+        let referenceDate = calendarSnapshot.startOfDay(for: dateProvider.now)
+        return dashboardReminders(calendars: calendars, calendarSnapshot: calendarSnapshot, matching: { store, calendars in
             store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: nil, calendars: calendars)
         }) { reminder in
             reminder.dueDateComponents == nil && !reminder.isCompleted ? referenceDate : nil
@@ -359,12 +395,11 @@ class CalendarServiceProvider: CalendarServiceProviding {
 
     private func dashboardReminders(
         calendars: [String],
+        calendarSnapshot: Calendar,
         matching makePredicate: @escaping (EKEventStore, [EKCalendar]) -> NSPredicate,
         displayDate: @escaping (EKReminder) -> Date?
     ) -> Single<[EventModel]> {
-        let calendar = dateProvider.calendar
-
-        return Single.create { [store] observer in
+        Single.create { [store] observer in
             guard store.hasAccess(to: .reminder) else {
                 observer(.success([]))
                 return Disposables.create()
@@ -378,7 +413,7 @@ class CalendarServiceProvider: CalendarServiceProviding {
             let request = store.fetchReminders(matching: makePredicate(store, lists)) { reminders in
                 let models = (reminders ?? []).compactMap { reminder in
                     displayDate(reminder).flatMap {
-                        EventModel(from: reminder, displayDate: $0, calendar: calendar)
+                        EventModel(from: reminder, displayDate: $0, calendar: calendarSnapshot)
                     }
                 }
                 observer(.success(models))
@@ -431,7 +466,8 @@ class CalendarServiceProvider: CalendarServiceProviding {
         timeZone: TimeZone
     ) -> Completable {
 
-        let dates = eventDates(start: start, end: end, isAllDay: isAllDay, timeZone: timeZone)
+        let calendar = dateProvider.calendar.with(timeZone: timeZone)
+        let dates = eventDates(start: start, end: end, isAllDay: isAllDay, calendar: calendar)
 
         return Completable.create { [store] observer in
             do {
@@ -467,11 +503,12 @@ class CalendarServiceProvider: CalendarServiceProviding {
         id: String,
         title: String,
         calendar calendarId: String,
-        date: Date,
+        date: Date?,
         isAllDay: Bool,
-        notes: String?
+        notes: String?,
+        updateDueDate: Bool
     ) -> Completable {
-        let components = dueDateComponents(for: date, isAllDay: isAllDay)
+        let components = date.map { dueDateComponents(for: $0, isAllDay: isAllDay) }
         let calendar = dateProvider.calendar
 
         return write { store in
@@ -481,16 +518,16 @@ class CalendarServiceProvider: CalendarServiceProviding {
             }
             let destination = try writableCalendar(id: calendarId, type: .reminder, in: store)
             let oldDue = reminder.dueDateComponents
-            if oldDue != components {
+            if updateDueDate, oldDue != components {
                 let oldDate = oldDue.flatMap(calendar.date(from:))
                 let dueAlarm = reminder.alarms?.first { $0.absoluteDate == oldDate && oldDate != nil && $0.structuredLocation == nil }
                 if let dueAlarm {
-                    if isAllDay {
-                        reminder.removeAlarm(dueAlarm)
-                    } else {
+                    if let date, !isAllDay {
                         dueAlarm.absoluteDate = date
+                    } else {
+                        reminder.removeAlarm(dueAlarm)
                     }
-                } else if !isAllDay, oldDue?.hour == nil {
+                } else if let date, !isAllDay, oldDue?.hour == nil {
                     reminder.addAlarm(EKAlarm(absoluteDate: date))
                 }
                 reminder.dueDateComponents = components
@@ -506,7 +543,9 @@ class CalendarServiceProvider: CalendarServiceProviding {
 
     func updateEvent(
         id: String,
+        eventIdentifier: String?,
         occurrenceDate: Date,
+        originalStart: Date,
         title: String,
         calendar calendarId: String,
         start: Date,
@@ -516,37 +555,48 @@ class CalendarServiceProvider: CalendarServiceProviding {
         url: URL?,
         notes: String?,
         alertOffset: TimeInterval?,
-        timeZone: TimeZone
+        timeZone: TimeZone?,
+        fields: Set<EventEditField>
     ) -> Completable {
-        let dates = eventDates(start: start, end: end, isAllDay: isAllDay, timeZone: timeZone)
+        guard !fields.isEmpty else { return .empty() }
+        let calendarSnapshot = dateProvider.calendar
 
         return write { store in
-            let event = try findEvent(id: id, date: occurrenceDate, in: store)
+            let event = try findEventForEdit(
+                id: id, eventIdentifier: eventIdentifier, occurrenceDate: occurrenceDate, originalStart: originalStart, in: store
+            )
             guard event.calendar?.allowsContentModifications == true else {
                 throw .unexpected("Calendar does not allow event editing")
             }
-            let destination = try writableCalendar(id: calendarId, type: .event, in: store)
-            if event.calendar.calendarIdentifier != calendarId {
-                event.calendar = destination
+            if fields.contains(.calendar), event.calendar.calendarIdentifier != calendarId {
+                event.calendar = try writableCalendar(id: calendarId, type: .event, in: store)
             }
-            event.title = title
-            event.isAllDay = isAllDay
-            event.timeZone = timeZone
-            event.startDate = dates.start
-            event.endDate = dates.end
-            if event.location != location {
-                event.location = location
+            if fields.contains(.title) { event.title = title }
+            if fields.contains(.isAllDay) { event.isAllDay = isAllDay }
+            if fields.contains(.timeZone) { event.timeZone = timeZone }
+
+            if fields.contains(.start) || fields.contains(.end) {
+                let calendar = calendarSnapshot.with(timeZone: event.timeZone ?? calendarSnapshot.timeZone)
+                let dates = eventDates(start: start, end: end, isAllDay: event.isAllDay, calendar: calendar)
+                let newStart = fields.contains(.start) ? dates.start : event.startDate!
+                let newEnd = fields.contains(.end) ? dates.end : event.endDate!
+                guard newStart < newEnd else { throw .unexpected("Event end must be after its start") }
+                if fields.contains(.start) { event.startDate = newStart }
+                if fields.contains(.end) { event.endDate = newEnd }
             }
-            event.url = url
-            event.notes = notes
-            if let alarm = event.editorAlarm {
-                if let alertOffset {
-                    alarm.relativeOffset = alertOffset
-                } else {
-                    event.removeAlarm(alarm)
+            if fields.contains(.location), event.location != location { event.location = location }
+            if fields.contains(.url) { event.url = url }
+            if fields.contains(.notes) { event.notes = notes }
+            if fields.contains(.alert) {
+                if let alarm = event.editorAlarm {
+                    if let alertOffset {
+                        alarm.relativeOffset = alertOffset
+                    } else {
+                        event.removeAlarm(alarm)
+                    }
+                } else if let alertOffset {
+                    event.addAlarm(EKAlarm(relativeOffset: alertOffset))
                 }
-            } else if let alertOffset {
-                event.addAlarm(EKAlarm(relativeOffset: alertOffset))
             }
             try store.save(event, span: .thisEvent, commit: true)
         }
@@ -566,7 +616,7 @@ class CalendarServiceProvider: CalendarServiceProviding {
         .observe(on: MainScheduler.instance)
     }
 
-    func completeReminder(id: String, complete: Bool) -> Completable {
+    func completeReminder(id: String, complete: Bool, allowLegacyRecovery: Bool) -> Completable {
 
         Completable.create { [store] observer in
 
@@ -582,8 +632,10 @@ class CalendarServiceProvider: CalendarServiceProviding {
             } catch {
                 observer(.error(error))
 
-                Task { @MainActor in
-                    self.tryRecoverFromReminderCompletionError(error as NSError, reminder)
+                if allowLegacyRecovery {
+                    Task { @MainActor in
+                        self.tryRecoverFromReminderCompletionError(error as NSError, reminder)
+                    }
                 }
             }
 
@@ -610,31 +662,28 @@ class CalendarServiceProvider: CalendarServiceProviding {
         workspace.open(attachment)
     }
 
-    func rescheduleReminder(id: String, to date: Date, isAllDay: Bool) -> Completable {
+    func rescheduleReminder(
+        id: String, to date: Date, isAllDay: Bool, preserveCompletion: Bool, preserveAlarms: Bool
+    ) -> Completable {
 
         let dateComponents = dueDateComponents(for: date, isAllDay: isAllDay)
 
-        return Completable.create { [store] observer in
-            do {
-                guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else {
-                    throw .unexpected("🔥 Not a reminder")
-                }
+        return write { store in
+            guard let reminder = store.calendarItem(withIdentifier: id) as? EKReminder else {
+                throw .unexpected("🔥 Not a reminder")
+            }
+            if !preserveCompletion {
                 reminder.isCompleted = false
+            }
+            reminder.dueDateComponents = dateComponents
+            if !preserveAlarms {
                 reminder.alarms?.forEach(reminder.removeAlarm)
-                reminder.dueDateComponents = dateComponents
                 if !isAllDay {
                     reminder.addAlarm(EKAlarm(absoluteDate: date))
                 }
-                try store.save(reminder, commit: true)
-                observer(.completed)
-            } catch {
-                observer(.error(error))
             }
-
-            return Disposables.create()
+            try store.save(reminder, commit: true)
         }
-        .subscribe(on: writeScheduler)
-        .observe(on: MainScheduler.instance)
     }
 
     func changeEventStatus(id: String, date: Date, to status: EventStatus) -> Completable {
@@ -732,15 +781,11 @@ class CalendarServiceProvider: CalendarServiceProviding {
         return components
     }
 
-    private func eventDates(start: Date, end: Date, isAllDay: Bool, timeZone: TimeZone) -> (start: Date, end: Date) {
-        guard isAllDay else { return (start, end) }
+}
 
-        let calendar = dateProvider.calendar.with(timeZone: timeZone)
-        let startDay = calendar.startOfDay(for: start)
-        let exclusiveEnd = calendar.dateInterval(of: .day, for: end)!.end
-
-        return (startDay, exclusiveEnd)
-    }
+private func eventDates(start: Date, end: Date, isAllDay: Bool, calendar: Calendar) -> (start: Date, end: Date) {
+    guard isAllDay else { return (start, end) }
+    return (calendar.startOfDay(for: start), calendar.dateInterval(of: .day, for: end)!.end)
 }
 
 private extension EventDeletionScope {
@@ -762,6 +807,26 @@ private func findEvent(id: String, date: Date, in store: EKEventStore) throws ->
         throw .unexpected("🔥 Event not found")
     }
     return event
+}
+
+private func findEventForEdit(
+    id: String, eventIdentifier: String?, occurrenceDate: Date, originalStart: Date, in store: EKEventStore
+) throws -> EKEvent {
+    if let eventIdentifier, let event = store.event(withIdentifier: eventIdentifier),
+       event.calendarItemIdentifier == id, event.occurrenceDate == occurrenceDate ||
+        (!event.hasRecurrenceRules && !event.isDetached) {
+        return event
+    }
+
+    for date in Set([originalStart, occurrenceDate]) {
+        let predicate = store.predicateForEvents(withStart: date, end: date + 1, calendars: nil)
+        if let event = store.events(matching: predicate).first(where: {
+            $0.calendarItemIdentifier == id && ($0.occurrenceDate ?? $0.startDate) == occurrenceDate
+        }) {
+            return event
+        }
+    }
+    throw .unexpected("🔥 Event not found")
 }
 
 private func writableCalendar(id: String, type: EKEntityType, in store: EKEventStore) throws -> EKCalendar {
@@ -834,10 +899,14 @@ private extension EKEvent {
     }
 
     // Fix events that should be all-day but are not correctly reported as such (ex. Google's "Out of office")
-    func shouldBeAllDay(_ dateProvider: DateProviding) -> Bool {
+    func shouldBeAllDay(_ calendarSnapshot: Calendar) -> Bool {
         guard !isAllDay else { return true }
-        let range = DateRange(start: startDate, end: endDate, timeZone: timeZone, dateProvider: dateProvider)
-        return !range.isSingleDay && range.startsMidnight && range.endsMidnight
+        let calendar = calendarSnapshot.with(timeZone: timeZone ?? calendarSnapshot.timeZone)
+        let endsAtDayBoundary = calendar.date(endDate, matchesComponents: .init(hour: 0, minute: 0))
+            || calendar.date(endDate, matchesComponents: .init(hour: 23, minute: 59))
+        guard endsAtDayBoundary, calendar.date(startDate, matchesComponents: .init(hour: 0, minute: 0)) else { return false }
+        let lastIncludedInstant = endDate == startDate ? endDate! : endDate.addingTimeInterval(-1)
+        return !calendar.isDate(startDate, inSameDayAs: lastIncludedInstant)
     }
 }
 
@@ -888,19 +957,12 @@ private extension EKCalendar {
     }
 }
 
-private extension CalendarAccount {
-
-    init(from calendar: EKCalendar) {
-        self.init(title: calendar.accountTitle, email: calendar.accountEmail)
-    }
-}
-
 private extension CalendarModel {
 
-    init(from calendar: EKCalendar) {
+    init(from calendar: EKCalendar, includeAccountEmail: Bool = true) {
         self.init(
             id: calendar.calendarIdentifier,
-            account: .init(from: calendar),
+            account: .init(title: calendar.accountTitle, email: includeAccountEmail ? calendar.accountEmail : nil),
             title: calendar.title,
             color: calendar.color ?? .controlAccentColor,
             isSubscribed: calendar.isSubscribed || calendar.isDelegate,
@@ -972,7 +1034,7 @@ private extension Priority {
 
 private extension EventModel {
 
-    init?(from event: EKEvent, dateProvider: DateProviding) {
+    init?(from event: EKEvent, calendarSnapshot: Calendar, includeLegacyMetadata: Bool) {
         guard
             let calendar = event.calendar
         else { return nil }
@@ -987,30 +1049,34 @@ private extension EventModel {
             coordinates: (event.structuredLocation?.geoLocation?.coordinate).map(Coordinates.init),
             notes: event.notes,
             url: event.url,
-            isAllDay: event.shouldBeAllDay(dateProvider),
+            isAllDay: event.shouldBeAllDay(calendarSnapshot),
             type: .init(from: event),
-            calendar: .init(from: calendar),
+            calendar: .init(from: calendar, includeAccountEmail: includeLegacyMetadata),
             participants: .init(from: event),
             timeZone: calendar.isSubscribed || calendar.isDelegate ? nil : event.timeZone,
             hasRecurrenceRules: event.hasRecurrenceRules || event.isDetached,
             priority: nil,
-            attachments: event.attachments,
+            attachments: includeLegacyMetadata ? event.attachments : [],
             flagged: false,
             tags: [],
-            alertOffset: event.editorAlarm?.relativeOffset
+            alertOffset: event.editorAlarm?.relativeOffset,
+            rawIsAllDay: event.isAllDay,
+            rawTimeZone: event.timeZone,
+            eventIdentifier: event.eventIdentifier,
+            occurrenceDate: event.occurrenceDate
         )
     }
 
-    init?(from reminder: EKReminder, dateProvider: DateProviding) {
+    init?(from reminder: EKReminder, calendarSnapshot: Calendar) {
         guard
             let dueDateComponents = reminder.dueDateComponents,
-            let date = dateProvider.calendar.date(from: dueDateComponents)
+            let date = calendarSnapshot.date(from: dueDateComponents)
         else { return nil }
 
         self.init(
             from: reminder,
             displayDate: date,
-            calendar: dateProvider.calendar,
+            calendar: calendarSnapshot,
             legacyMetadata: try? REMReminder(from: reminder)
         )
     }

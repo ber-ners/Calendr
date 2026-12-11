@@ -52,12 +52,20 @@ struct ReminderEditorView: ViewModelView {
                         .toggleStyle(.switch)
                         .controlSize(.small)
                         .labelsHidden()
+                        .disabled(!viewModel.hasDueDate)
                 }
                 EditorDivider()
                 HStack(spacing: 8) {
                     EditorIcon(systemImage: "calendar")
 
+                    if viewModel.isEditing {
+                        Toggle(Strings.Reminder.Options.remind("").trimmed, isOn: $viewModel.hasDueDate)
+                            .toggleStyle(.checkbox)
+                            .labelsHidden()
+                    }
+
                     DateTimeInput(date: $viewModel.dueDate, showTime: !viewModel.isAllDay)
+                        .disabled(!viewModel.hasDueDate)
 
                     Spacer(minLength: 0)
                 }

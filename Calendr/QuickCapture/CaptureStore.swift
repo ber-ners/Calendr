@@ -3,21 +3,22 @@ import OSLog
 import RxSwift
 
 protocol CaptureStoring: AnyObject {
+    var storageURL: URL { get }
     var items: Observable<[CaptureItem]> { get }
     var pendingItems: Observable<[CaptureItem]> { get }
     var pendingCount: Observable<Int> { get }
 
     @discardableResult func add(text: String) -> CaptureItem?
-    func update(id: UUID, text: String)
-    func delete(id: UUID)
+    @discardableResult func update(id: UUID, text: String) -> Bool
+    @discardableResult func delete(id: UUID) -> Bool
     @discardableResult func markConverted(id: UUID, kind: CaptureConversionKind, archive: Bool) -> Bool
-    func archive(id: UUID)
-    func restore(id: UUID)
+    @discardableResult func archive(id: UUID) -> Bool
+    @discardableResult func restore(id: UUID) -> Bool
     func search(query: String) -> Observable<[CaptureItem]>
 }
 
 final class CaptureStore: CaptureStoring {
-    private let storageURL: URL
+    let storageURL: URL
     private let dateProvider: DateProviding
     private let lock = NSLock()
     private let changes: BehaviorSubject<[CaptureItem]>
@@ -60,17 +61,23 @@ final class CaptureStore: CaptureStoring {
         }
     }
 
-    func update(id: UUID, text: String) {
+    @discardableResult
+    func update(id: UUID, text: String) -> Bool {
         let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !text.isEmpty else { return }
-        update(id: id) { item in
+        guard !text.isEmpty else { return false }
+        return update(id: id) { item in
             guard item.text != text else { return }
             item.updateText(text, at: dateProvider.now)
         }
     }
 
-    func delete(id: UUID) {
-        mutate { items in items.removeAll { $0.id == id } }
+    @discardableResult
+    func delete(id: UUID) -> Bool {
+        mutate { items in
+            guard let index = items.firstIndex(where: { $0.id == id }) else { return nil }
+            items.remove(at: index)
+            return true
+        } ?? false
     }
 
     @discardableResult
@@ -84,7 +91,8 @@ final class CaptureStore: CaptureStoring {
         }
     }
 
-    func archive(id: UUID) {
+    @discardableResult
+    func archive(id: UUID) -> Bool {
         update(id: id) { item in
             guard item.status != .archived else { return }
             item.status = .archived
@@ -92,7 +100,8 @@ final class CaptureStore: CaptureStoring {
         }
     }
 
-    func restore(id: UUID) {
+    @discardableResult
+    func restore(id: UUID) -> Bool {
         update(id: id) { item in
             guard item.status == .archived else { return }
             item.status = item.convertedKind == nil ? .pending : .converted

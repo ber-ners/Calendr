@@ -167,7 +167,7 @@ class SettingsViewModelTests {
         #expect(viewModel.eventDotsStyle.lastValue() == .multiple)
         #expect(viewModel.futureEventsDays.lastValue() == 0)
         #expect(viewModel.showMonthOutline.lastValue() == true)
-        #expect(viewModel.autoCheckForUpdates.lastValue() == true)
+        #expect(viewModel.autoCheckForUpdates.lastValue() == false)
 
         #expect(localStorageStatusItemIconEnabled == true)
         #expect(localStorageStatusItemDateEnabled == true)
@@ -206,7 +206,7 @@ class SettingsViewModelTests {
         #expect(localStorageEventDotsStyle == EventDotsStyle.multiple.rawValue)
         #expect(localStorageFutureEventsDays == 0)
         #expect(localStorageShowMonthOutline == true)
-        #expect(localStorageAutoCheckForUpdates == true)
+        #expect(localStorageAutoCheckForUpdates == false)
     }
 
     @Test func testNaturalLanguageEventInputDefaultsOnForRegionalEnglishLocalization() {

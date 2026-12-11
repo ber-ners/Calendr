@@ -441,7 +441,41 @@ class ReminderEditorViewModelTests {
         #expect(args?.calendar == "list")
         #expect(args?.date == dueDate)
         #expect(args?.notes == "Chapter 6")
+        #expect(args?.updateDueDate == false)
         #expect(!didCreate)
+    }
+
+    @Test func editUndatedReminderTextPreservesNilDueDate() {
+        let list = CalendarModel.make(id: "list")
+        let openingDate: Date = .make(year: 2026, month: 12, day: 12)
+        let reminder = EventModel.make(
+            id: "undated", start: openingDate, title: "Buy milk", notes: "2%", isAllDay: true,
+            type: .reminder(completed: false), calendar: list, isUndated: true
+        )
+        let service = MockCalendarServiceProvider(calendars: [list])
+        service.m_defaultCalendarId = "list"
+        let viewModel = ReminderEditorViewModel(
+            dueDate: openingDate,
+            calendarService: service,
+            scheduler: CurrentThreadScheduler.instance,
+            editingEvent: reminder
+        )
+
+        #expect(!viewModel.hasDueDate)
+
+        let bag = DisposeBag()
+        var args: UpdateReminderArgs?
+        service.spyUpdateReminderObservable.subscribe(onNext: { args = $0 }).disposed(by: bag)
+
+        viewModel.title = "Buy oat milk"
+        viewModel.notes = "Unsweetened"
+        viewModel.saveReminder()
+
+        #expect(args?.id == "undated")
+        #expect(args?.title == "Buy oat milk")
+        #expect(args?.notes == "Unsweetened")
+        #expect(args?.date == nil)
+        #expect(args?.updateDueDate == false)
     }
 
     // MARK: - Factory

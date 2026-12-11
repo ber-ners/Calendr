@@ -202,7 +202,7 @@ func registerDefaultPrefs(
 
         // Misc
         Prefs.defaultBrowserPerCalendar: [:],
-        Prefs.autoCheckForUpdates: true
+        Prefs.autoCheckForUpdates: false
     ])
 }
 

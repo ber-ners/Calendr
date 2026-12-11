@@ -30,6 +30,18 @@ struct EventModel: Equatable {
     private(set) var alertOffset: TimeInterval? = nil
     /// Undated reminders carry a reference date in start and end for display compatibility.
     private(set) var isUndated = false
+    /// EventKit scheduling metadata, independent of display heuristics.
+    private(set) var rawIsAllDay: Bool? = nil
+    private(set) var rawTimeZone: TimeZone? = nil
+    private(set) var eventIdentifier: String? = nil
+    private(set) var occurrenceDate: Date? = nil
+
+    var editorIsAllDay: Bool { rawIsAllDay ?? isAllDay }
+    var editorTimeZone: TimeZone? { rawIsAllDay == nil ? timeZone : rawTimeZone }
+}
+
+enum EventEditField: Hashable {
+    case title, calendar, start, end, isAllDay, location, url, notes, alert, timeZone
 }
 
 enum EventStatus: Comparable {

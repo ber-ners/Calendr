@@ -10,7 +10,7 @@
 import Foundation
 import RxSwift
 
-typealias RescheduleReminderArgs = (date: Date, isAllDay: Bool)
+typealias RescheduleReminderArgs = (date: Date, isAllDay: Bool, preserveCompletion: Bool, preserveAlarms: Bool)
 typealias CreateReminderArgs = (title: String, calendar: String, date: Date, isAllDay: Bool, notes: String?)
 typealias CreateEventArgs = (
     title: String,
@@ -24,10 +24,14 @@ typealias CreateEventArgs = (
     alertOffset: TimeInterval?,
     timeZone: TimeZone
 )
-typealias UpdateReminderArgs = (id: String, title: String, calendar: String, date: Date, isAllDay: Bool, notes: String?)
+typealias UpdateReminderArgs = (
+    id: String, title: String, calendar: String, date: Date?, isAllDay: Bool, notes: String?, updateDueDate: Bool
+)
 typealias UpdateEventArgs = (
     id: String,
+    eventIdentifier: String?,
     occurrenceDate: Date,
+    originalStart: Date,
     title: String,
     calendar: String,
     start: Date,
@@ -37,7 +41,8 @@ typealias UpdateEventArgs = (
     url: URL?,
     notes: String?,
     alertOffset: TimeInterval?,
-    timeZone: TimeZone
+    timeZone: TimeZone?,
+    fields: Set<EventEditField>
 )
 typealias EventsArgs = (start: Date, end: Date, calendars: [String])
 typealias DeleteEventArgs = (id: String, date: Date, scope: EventDeletionScope)
@@ -83,9 +88,9 @@ class MockCalendarServiceProvider: CalendarServiceProviding {
 
     func calendars() -> Single<[CalendarModel]> { .just(m_calendars) }
 
-    func calendars(forNew type: CalendarEntityType) -> Single<[CalendarModel]> { .just(m_calendars) }
+    func calendars(forNew type: CalendarEntityType, includeAccountEmail: Bool) -> Single<[CalendarModel]> { .just(m_calendars) }
 
-    func defaultCalendar(forNew type: CalendarEntityType) -> CalendarModel? {
+    func defaultCalendar(forNew type: CalendarEntityType, includeAccountEmail: Bool) -> CalendarModel? {
         m_calendars.first { $0.id == m_defaultCalendarId }
     }
 
@@ -142,13 +147,15 @@ class MockCalendarServiceProvider: CalendarServiceProviding {
         })
     }
 
-    func completeReminder(id: String, complete: Bool) -> Completable {
+    func completeReminder(id: String, complete: Bool, allowLegacyRecovery: Bool) -> Completable {
         spyCompleteReminderObserver.onNext(complete)
         return .empty()
     }
 
-    func rescheduleReminder(id: String, to date: Date, isAllDay: Bool) -> Completable {
-        spyRescheduleReminderObserver.onNext((date, isAllDay))
+    func rescheduleReminder(
+        id: String, to date: Date, isAllDay: Bool, preserveCompletion: Bool, preserveAlarms: Bool
+    ) -> Completable {
+        spyRescheduleReminderObserver.onNext((date, isAllDay, preserveCompletion, preserveAlarms))
         return .empty()
     }
 
@@ -183,14 +190,18 @@ class MockCalendarServiceProvider: CalendarServiceProviding {
         return .empty()
     }
 
-    func updateReminder(id: String, title: String, calendar: String, date: Date, isAllDay: Bool, notes: String?) -> Completable {
-        spyUpdateReminderObserver.onNext((id, title, calendar, date, isAllDay, notes))
+    func updateReminder(
+        id: String, title: String, calendar: String, date: Date?, isAllDay: Bool, notes: String?, updateDueDate: Bool
+    ) -> Completable {
+        spyUpdateReminderObserver.onNext((id, title, calendar, date, isAllDay, notes, updateDueDate))
         return .empty()
     }
 
     func updateEvent(
         id: String,
+        eventIdentifier: String?,
         occurrenceDate: Date,
+        originalStart: Date,
         title: String,
         calendar: String,
         start: Date,
@@ -200,9 +211,13 @@ class MockCalendarServiceProvider: CalendarServiceProviding {
         url: URL?,
         notes: String?,
         alertOffset: TimeInterval?,
-        timeZone: TimeZone
+        timeZone: TimeZone?,
+        fields: Set<EventEditField>
     ) -> Completable {
-        spyUpdateEventObserver.onNext((id, occurrenceDate, title, calendar, start, end, isAllDay, location, url, notes, alertOffset, timeZone))
+        spyUpdateEventObserver.onNext((
+            id, eventIdentifier, occurrenceDate, originalStart, title, calendar, start, end,
+            isAllDay, location, url, notes, alertOffset, timeZone, fields
+        ))
         return .empty()
     }
 }

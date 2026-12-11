@@ -203,11 +203,17 @@ final class EdgeDockViewModel {
     }
 
     func toggleReminderCompletion(id: String, complete: Bool) -> Completable {
-        mutate { [calendarService] in calendarService.completeReminder(id: id, complete: complete) }
+        mutate { [calendarService] in
+            calendarService.completeReminder(id: id, complete: complete, allowLegacyRecovery: false)
+        }
     }
 
     func rescheduleReminder(id: String, to date: Date, isAllDay: Bool) -> Completable {
-        mutate { [calendarService] in calendarService.rescheduleReminder(id: id, to: date, isAllDay: isAllDay) }
+        mutate { [calendarService] in
+            calendarService.rescheduleReminder(
+                id: id, to: date, isAllDay: isAllDay, preserveCompletion: true, preserveAlarms: true
+            )
+        }
     }
 
     func quickCreateReminder(title: String, calendarId: String, date: Date, isAllDay: Bool, notes: String?) -> Completable {
@@ -246,20 +252,24 @@ final class EdgeDockViewModel {
         inboxSearchQuery.onNext(query.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
-    func updateCapture(id: UUID, text: String) {
-        captureStore?.update(id: id, text: text)
+    @discardableResult
+    func updateCapture(id: UUID, text: String) -> Bool {
+        captureStore?.update(id: id, text: text) ?? false
     }
 
-    func deleteCapture(id: UUID) {
-        captureStore?.delete(id: id)
+    @discardableResult
+    func deleteCapture(id: UUID) -> Bool {
+        captureStore?.delete(id: id) ?? false
     }
 
-    func archiveCapture(id: UUID) {
-        captureStore?.archive(id: id)
+    @discardableResult
+    func archiveCapture(id: UUID) -> Bool {
+        captureStore?.archive(id: id) ?? false
     }
 
-    func restoreCapture(id: UUID) {
-        captureStore?.restore(id: id)
+    @discardableResult
+    func restoreCapture(id: UUID) -> Bool {
+        captureStore?.restore(id: id) ?? false
     }
 
     func convertCaptureToReminder(id: UUID, calendarId: String, date: Date, isAllDay: Bool) -> Completable {

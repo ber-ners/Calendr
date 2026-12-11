@@ -30,7 +30,11 @@ extension EventModel {
         flagged: Bool = false,
         tags: [String] = [],
         alertOffset: TimeInterval? = nil,
-        isUndated: Bool = false
+        isUndated: Bool = false,
+        rawIsAllDay: Bool? = nil,
+        rawTimeZone: TimeZone? = nil,
+        eventIdentifier: String? = nil,
+        occurrenceDate: Date? = nil
     ) -> EventModel {
 
         let id = id ?? UUID().uuidString
@@ -62,7 +66,11 @@ extension EventModel {
             flagged: flagged,
             tags: tags,
             alertOffset: alertOffset,
-            isUndated: isUndated
+            isUndated: isUndated,
+            rawIsAllDay: rawIsAllDay,
+            rawTimeZone: rawTimeZone,
+            eventIdentifier: eventIdentifier,
+            occurrenceDate: occurrenceDate
         )
     }
 }

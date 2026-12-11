@@ -632,6 +632,53 @@ class EventEditorViewModelTests {
         #expect(!didCreate)
     }
 
+    @Test func editMidnightToMidnightTimedEventTitleOnlyPreservesRawSchedulingMetadata() {
+        let calendar = CalendarModel.make(id: "work")
+        let start: Date = .make(year: 2026, month: 12, day: 11, hour: 0, minute: 0, timeZone: .utc)
+        let end: Date = .make(year: 2026, month: 12, day: 12, hour: 0, minute: 0, timeZone: .utc)
+        let event = EventModel.make(
+            id: "midnight-timed",
+            start: start,
+            end: end,
+            title: "Out of office",
+            isAllDay: true,
+            calendar: calendar,
+            timeZone: nil,
+            rawIsAllDay: false,
+            rawTimeZone: nil,
+            eventIdentifier: "ek-event-id",
+            occurrenceDate: start
+        )
+        let service = MockCalendarServiceProvider(calendars: [calendar])
+        service.m_defaultCalendarId = calendar.id
+        let dateProvider = MockDateProvider(calendar: .gregorian.with(timeZone: .utc), now: start)
+        let viewModel = EventEditorViewModel(
+            startDate: start,
+            dateProvider: dateProvider,
+            calendarService: service,
+            settings: MockEventEditorSettings(naturalLanguage: false),
+            scheduler: CurrentThreadScheduler.instance,
+            editingEvent: event
+        )
+
+        #expect(!viewModel.isAllDay)
+
+        let bag = DisposeBag()
+        var args: UpdateEventArgs?
+        service.spyUpdateEventObservable.subscribe(onNext: { args = $0 }).disposed(by: bag)
+
+        viewModel.title = "Out of office (PM)"
+        viewModel.saveEvent()
+
+        #expect(args?.id == "midnight-timed")
+        #expect(args?.eventIdentifier == "ek-event-id")
+        #expect(args?.occurrenceDate == start)
+        #expect(args?.title == "Out of office (PM)")
+        #expect(args?.isAllDay == false)
+        #expect(args?.timeZone == nil)
+        #expect(args?.fields == [.title])
+    }
+
     // MARK: - Factory
 
     func makeViewModel(

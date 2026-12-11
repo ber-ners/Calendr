@@ -992,6 +992,53 @@ class AutoUpdaterTests {
         #expect(error == nil)
     }
 
+    @Test func testCheckRelease_marginTagAndVersionedAsset_updatesStatus() async {
+
+        let newVersionExpectation = expectation(description: "New Version")
+        let json = makeReleaseJSON(tagName: "margin-v99.0.0", name: "Margin 99.0.0", assetName: "Margin-99.0.0.zip")
+        let env = makeAssembleEnv(version: "99.0.0")
+        var requestedURLs: [String] = []
+
+        networkProvider.m_dataHandler = { url in
+            requestedURLs.append(url.absoluteString)
+            return try await self.mockResponses(release: json, assembleEnv: env)(url)
+        }
+
+        updater.status
+            .bind {
+                if case .newVersion("v99.0.0") = $0 {
+                    newVersionExpectation.fulfill()
+                }
+            }
+            .disposed(by: disposeBag)
+
+        await updater.checkRelease(userInitiated: false)
+
+        await fulfillment(of: [newVersionExpectation])
+        #expect(requestedURLs.contains { $0.contains("api.github.com/repos/ber-ners/Calendr/releases/latest") })
+        #expect(requestedURLs.contains { $0.contains("raw.githubusercontent.com/ber-ners/Calendr/refs/tags/margin-v99.0.0/assemble.env") })
+    }
+
+    @Test func testCheckRelease_downgradeOrEqualVersion_isIgnored() async throws {
+
+        let json = makeReleaseJSON(tagName: "margin-v0.0.0", name: "Margin 0.0.0", assetName: "Margin-0.0.0.zip")
+        let env = makeAssembleEnv(version: "0.0.0")
+        networkProvider.m_dataHandler = mockResponses(release: json, assembleEnv: env)
+
+        var error: UpdateError?
+        updater.error.bind { error = $0 }.disposed(by: disposeBag)
+
+        await updater.checkRelease(userInitiated: true)
+
+        #expect(try #require(error) == .check(.latest))
+        #expect(isNewerVersion("0.2.0", than: "0.1.9"))
+        #expect(isNewerVersion("1.0.0", than: "0.9.9"))
+        #expect(!isNewerVersion("0.1.0", than: "0.1.0"))
+        #expect(!isNewerVersion("0.0.9", than: "0.1.0"))
+        #expect(!isNewerVersion("margin-v0.1.0", than: "0.1.0"))
+        #expect(isNewerVersion("margin-v0.2.0", than: "0.1.0"))
+    }
+
     // MARK: - Helpers
 
     private func makeTempDir() -> URL {
@@ -1079,10 +1126,12 @@ class AutoUpdaterTests {
         return zipURL
     }
 
-    private func makeReleaseJSON(name: String, assetName: String = "Calendr.zip") -> Data {
-        assert(name.hasPrefix("v"))
+    private func makeReleaseJSON(tagName: String? = nil, name: String, assetName: String = "Calendr.zip") -> Data {
+        let tag = tagName ?? name
+        assert(tag.hasPrefix("v") || tag.hasPrefix("margin-v"))
         return """
         {
+            "tag_name": "\(tag)",
             "name": "\(name)",
             "assets": [
                 {

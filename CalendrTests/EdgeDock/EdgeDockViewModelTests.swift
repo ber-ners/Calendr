@@ -190,6 +190,25 @@ struct EdgeDockViewModelTests {
         fixture.scheduler.advanceTo(now)
         #expect(fixture.latest?.inbox == .empty)
     }
+
+    @Test func rescheduleReminderPreservesCompletionAndAlarms() throws {
+        let now: Date = .make(year: 2026, month: 12, day: 11, hour: 9, timeZone: .utc)
+        let target: Date = .make(year: 2026, month: 12, day: 12, hour: 9, timeZone: .utc)
+        let fixture = DashboardFixture(now: now)
+        var rescheduled: RescheduleReminderArgs?
+        fixture.service.spyRescheduleReminderObservable.subscribe(onNext: { rescheduled = $0 }).disposed(by: fixture.bag)
+
+        fixture.viewModel.rescheduleReminder(id: "rem-1", to: target, isAllDay: true)
+            .subscribe()
+            .disposed(by: fixture.bag)
+        fixture.scheduler.advanceTo(now)
+
+        let args = try #require(rescheduled)
+        #expect(args.date == target)
+        #expect(args.isAllDay == true)
+        #expect(args.preserveCompletion == true)
+        #expect(args.preserveAlarms == true)
+    }
 }
 
 private final class DashboardFixture {

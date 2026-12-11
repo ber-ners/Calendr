@@ -175,9 +175,13 @@ final class EdgeDockController: NSObject {
         }
         bubbleView.onInboxSearchQueryChange = { [weak self] in self?.viewModel.searchCaptures(query: $0) }
         bubbleView.onAddCapture = { [weak self] in self?.viewModel.addCapture(text: $0) != nil }
-        bubbleView.onUpdateCapture = { [weak self] in self?.viewModel.updateCapture(id: $0, text: $1) }
-        bubbleView.onArchiveCapture = { [weak self] in self?.viewModel.archiveCapture(id: $0) }
-        bubbleView.onDeleteCapture = { [weak self] in self?.viewModel.deleteCapture(id: $0) }
+        bubbleView.onAttemptUpdateCapture = { [weak self] id, text in
+            self?.viewModel.updateCapture(id: id, text: text) ?? false
+        }
+        bubbleView.onUpdateCapture = { [weak self] in _ = self?.viewModel.updateCapture(id: $0, text: $1) }
+        bubbleView.onArchiveCapture = { [weak self] in _ = self?.viewModel.archiveCapture(id: $0) }
+        bubbleView.onRestoreCapture = { [weak self] id in _ = self?.viewModel.restoreCapture(id: id) }
+        bubbleView.onDeleteCapture = { [weak self] in _ = self?.viewModel.deleteCapture(id: $0) }
         bubbleView.onConvertCaptureToReminder = { [weak self] id in
             guard let self else { return }
             let today = dateProvider.calendar.startOfDay(for: dateProvider.now)
@@ -209,10 +213,11 @@ final class EdgeDockController: NSObject {
 
     private func creationCalendar(for entity: CalendarEntityType) -> Single<CalendarModel> {
         if calendarService.hasAccess(to: entity),
-           let calendar = calendarService.defaultCalendar(forNew: entity), calendar.allowsContentModifications {
+           let calendar = calendarService.defaultCalendar(forNew: entity, includeAccountEmail: false),
+           calendar.allowsContentModifications {
             return .just(calendar)
         }
-        return calendarService.calendars(forNew: entity).map { calendars in
+        return calendarService.calendars(forNew: entity, includeAccountEmail: false).map { calendars in
             guard let calendar = calendars.first else { throw .unexpected(Strings.Settings.EdgeDock.noWritableCalendar) }
             return calendar
         }
@@ -222,7 +227,8 @@ final class EdgeDockController: NSObject {
         operation
             .observe(on: MainScheduler.asyncInstance)
             .subscribe(onError: { [weak self] error in
-                self?.dismissBubble(restorePreviousApp: false)
+                guard let self, isRunning else { return }
+                dismissBubble(restorePreviousApp: false)
                 NSAlert(error: error).runModal()
             })
             .disposed(by: disposeBag)

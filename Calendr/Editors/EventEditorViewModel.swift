@@ -82,6 +82,7 @@ class EventEditorViewModel: HostingWindowControllerDelegate {
     private let calendarService: CalendarServiceProviding
     private let editingEvent: EventModel?
     private let editingEndDate: Date?
+    private let initialTimeZoneIdentifier: String
     private let dateProvider: DateProviding
     private let naturalLanguageEventInputEnabled: Bool
     private let naturalLanguageEventInputLanguage: EventTitleParserLanguage
@@ -117,7 +118,7 @@ class EventEditorViewModel: HostingWindowControllerDelegate {
         self.dateProvider = dateProvider
         self.editingEvent = editingEvent
         let defaultDuration: TimeInterval = 3600
-        let timeZone = editingEvent?.timeZone ?? dateProvider.calendar.timeZone
+        let timeZone = editingEvent?.editorTimeZone ?? dateProvider.calendar.timeZone
         let calendar = dateProvider.calendar.with(timeZone: timeZone)
         let editingEndDate = editingEvent.map { editorEndDate(for: $0, calendar: calendar) }
         self.editingEndDate = editingEndDate
@@ -129,10 +130,11 @@ class EventEditorViewModel: HostingWindowControllerDelegate {
         self.naturalLanguageEventInputLanguage = settings.naturalLanguageEventInputLanguage.lastValue() ?? .english
         self.scheduler = scheduler
         self.selectedTimeZoneIdentifier = timeZone.identifier
+        self.initialTimeZoneIdentifier = timeZone.identifier
 
         if let editingEvent {
             title = editingEvent.title
-            isAllDay = editingEvent.isAllDay
+            isAllDay = editingEvent.editorIsAllDay
             location = editingEvent.location ?? ""
             url = editingEvent.url?.absoluteString ?? ""
             notes = editingEvent.notes ?? ""
@@ -184,11 +186,11 @@ class EventEditorViewModel: HostingWindowControllerDelegate {
             return [title, location, url, notes].contains(where: \.isNotBlank)
         }
         return title != editingEvent.title || startDate != editingEvent.start || endDate != editingEndDate
-            || isAllDay != editingEvent.isAllDay || (editingEvent.location ?? "") != location
+            || isAllDay != editingEvent.editorIsAllDay || (editingEvent.location ?? "") != location
             || (editingEvent.url?.absoluteString ?? "") != url || (editingEvent.notes ?? "") != notes
             || selectedCalendarId.map { $0 != editingEvent.calendar.id } == true
             || selectedAlert != alertOption(for: editingEvent.alertOffset)
-            || selectedTimeZone != (editingEvent.timeZone ?? dateProvider.calendar.timeZone)
+            || selectedTimeZoneIdentifier != initialTimeZoneIdentifier
     }
 
     func saveEvent() {
@@ -196,21 +198,43 @@ class EventEditorViewModel: HostingWindowControllerDelegate {
 
         let save: Completable
         if let editingEvent {
+            let newTitle = title == editingEvent.title ? editingEvent.title : cleanTitle
+            let newLocation = location == (editingEvent.location ?? "") ? editingEvent.location : location.trimmed.notEmpty
+            let newURL = url == (editingEvent.url?.absoluteString ?? "") ? editingEvent.url : parsedUrl
+            let newNotes = notes == (editingEvent.notes ?? "") ? editingEvent.notes : notes.trimmed.notEmpty
             let alertOffset = selectedAlert == alertOption(for: editingEvent.alertOffset)
                 ? editingEvent.alertOffset : selectedAlert.relativeOffset
+            let changedAllDay = isAllDay != editingEvent.editorIsAllDay
+            let changedTimeZone = selectedTimeZoneIdentifier != initialTimeZoneIdentifier
+
+            var fields: Set<EventEditField> = []
+            if newTitle != editingEvent.title { fields.insert(.title) }
+            if selectedCalendarId != editingEvent.calendar.id { fields.insert(.calendar) }
+            if changedAllDay || startDate != editingEvent.start { fields.insert(.start) }
+            if changedAllDay || endDate != editingEndDate { fields.insert(.end) }
+            if changedAllDay { fields.insert(.isAllDay) }
+            if newLocation != editingEvent.location { fields.insert(.location) }
+            if newURL != editingEvent.url { fields.insert(.url) }
+            if newNotes != editingEvent.notes { fields.insert(.notes) }
+            if alertOffset != editingEvent.alertOffset { fields.insert(.alert) }
+            if changedTimeZone { fields.insert(.timeZone) }
+
             save = calendarService.updateEvent(
                 id: editingEvent.id,
-                occurrenceDate: editingEvent.start,
-                title: title == editingEvent.title ? editingEvent.title : cleanTitle,
+                eventIdentifier: editingEvent.eventIdentifier,
+                occurrenceDate: editingEvent.occurrenceDate ?? editingEvent.start,
+                originalStart: editingEvent.start,
+                title: newTitle,
                 calendar: selectedCalendarId,
                 start: startDate,
                 end: endDate,
                 isAllDay: isAllDay,
-                location: location == (editingEvent.location ?? "") ? editingEvent.location : location.trimmed.notEmpty,
-                url: url == (editingEvent.url?.absoluteString ?? "") ? editingEvent.url : parsedUrl,
-                notes: notes == (editingEvent.notes ?? "") ? editingEvent.notes : notes.trimmed.notEmpty,
+                location: newLocation,
+                url: newURL,
+                notes: newNotes,
                 alertOffset: alertOffset,
-                timeZone: selectedTimeZone
+                timeZone: changedTimeZone ? selectedTimeZone : editingEvent.editorTimeZone,
+                fields: fields
             )
         } else {
             save = calendarService.createEvent(
@@ -736,7 +760,7 @@ class EventEditorViewModel: HostingWindowControllerDelegate {
 }
 
 private func editorEndDate(for event: EventModel, calendar: Calendar) -> Date {
-    guard event.isAllDay, event.end > event.start, event.end == calendar.startOfDay(for: event.end) else {
+    guard event.editorIsAllDay, event.end > event.start, event.end == calendar.startOfDay(for: event.end) else {
         return event.end
     }
     // EventKit stores an exclusive end, while the all-day editor shows the last included day.

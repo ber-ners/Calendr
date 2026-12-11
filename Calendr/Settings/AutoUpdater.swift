@@ -123,6 +123,8 @@ class AutoUpdater: AutoUpdating {
     }
 
     private struct Release {
+        let tag: String
+        let version: String
         let name: String
         let downloadURL: URL
     }
@@ -275,7 +277,7 @@ class AutoUpdater: AutoUpdating {
 
     private func fetchRelease() async throws -> Release {
 
-        let url = "https://api.github.com/repos/pakerwreah/Calendr/releases/latest"
+        let url = "https://api.github.com/repos/ber-ners/Calendr/releases/latest"
         let data = try await networkProvider.data(from: URL(string: url)!)
 
         struct Response: Decodable {
@@ -283,22 +285,32 @@ class AutoUpdater: AutoUpdating {
                 let name: String
                 let browser_download_url: URL
             }
+            let tag_name: String?
             let name: String
             let assets: [Asset]
         }
 
         let release = try JSONDecoder().decode(Response.self, from: data)
+        let tag = release.tag_name ?? release.name
 
-        guard let asset = release.assets.first(where: { $0.name == "Calendr.zip" }) else {
+        guard let version = normalizedSemVer(from: tag) else {
+            throw .unexpected("Invalid release version: \(tag)")
+        }
+
+        let expectedAsset = "Margin-\(version).zip"
+        guard let asset = release.assets.first(where: { $0.name == expectedAsset })
+            ?? release.assets.first(where: { $0.name.hasPrefix("Margin-") && $0.name.hasSuffix(".zip") })
+            ?? release.assets.first(where: { $0.name == "Calendr.zip" })
+        else {
             throw .unexpected("Missing release asset")
         }
 
-        return Release(name: release.name, downloadURL: asset.browser_download_url)
+        return Release(tag: tag, version: version, name: "v\(version)", downloadURL: asset.browser_download_url)
     }
 
     private func fetchAssembleEnv(tag: String) async throws -> [AssembleEnv: String] {
 
-        let url = "https://raw.githubusercontent.com/pakerwreah/Calendr/refs/tags/\(tag)/assemble.env"
+        let url = "https://raw.githubusercontent.com/ber-ners/Calendr/refs/tags/\(tag)/assemble.env"
         let data = try await networkProvider.data(from: try URL(parse: url))
 
         guard let contents = String(data: data, encoding: .utf8) else {
@@ -316,7 +328,7 @@ class AutoUpdater: AutoUpdating {
 
         let release = try await fetchRelease()
 
-        guard release.name != BuildConfig.appVersion else {
+        guard isNewerVersion(release.version, than: BuildConfig.shortVersion) else {
             localStorage.lastCheckedVersion = release.name
             statusObserver.onNext(.initial)
             if userInitiated {
@@ -325,11 +337,11 @@ class AutoUpdater: AutoUpdating {
             return
         }
 
-        let env = try await fetchAssembleEnv(tag: release.name)
+        let env = try await fetchAssembleEnv(tag: release.tag)
 
         guard
             let marketingVersion = env[.MARKETING_VERSION],
-            release.name == "v\(marketingVersion)"
+            marketingVersion == release.version
         else {
             // env file is outdated, re-check later
             statusObserver.onNext(.initial)
@@ -503,4 +515,46 @@ private extension URL {
     func withAppComponent() -> URL {
         appending(component: "Calendr.app", directoryHint: .isDirectory)
     }
+}
+
+func isNewerVersion(_ candidate: String, than current: String) -> Bool {
+    guard let lhs = parseSemVer(candidate), let rhs = parseSemVer(current) else {
+        return false
+    }
+    return lhs > rhs
+}
+
+private func normalizedSemVer(from tag: String) -> String? {
+    let stripped: String
+    if tag.hasPrefix("margin-v") {
+        stripped = String(tag.dropFirst("margin-v".count))
+    } else if tag.hasPrefix("v") {
+        stripped = String(tag.dropFirst())
+    } else {
+        stripped = tag
+    }
+    guard parseSemVer(stripped) != nil else { return nil }
+    return stripped
+}
+
+private func parseSemVer(_ version: String) -> (Int, Int, Int)? {
+    let stripped: String
+    if version.hasPrefix("margin-v") {
+        stripped = String(version.dropFirst("margin-v".count))
+    } else if version.hasPrefix("v") {
+        stripped = String(version.dropFirst())
+    } else {
+        stripped = version
+    }
+    let core = stripped.split(separator: "-", maxSplits: 1).first.map(String.init) ?? stripped
+    let parts = core.split(separator: ".", omittingEmptySubsequences: false)
+    guard
+        parts.count == 3,
+        let major = Int(parts[0]), major >= 0,
+        let minor = Int(parts[1]), minor >= 0,
+        let patch = Int(parts[2]), patch >= 0
+    else {
+        return nil
+    }
+    return (major, minor, patch)
 }
