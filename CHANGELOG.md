@@ -20,7 +20,7 @@ Margin follows [Semantic Versioning 2.0.0](https://semver.org/) and derives chan
   - `BREAKING CHANGE` / `!` -> **Breaking Changes**
   - `revert` -> **Reverted**
 
-No Margin release tags have been created yet (current stage: Phase 0.5 — Engineering Foundation).
+No Margin release tags have been created yet (Phases 1–5 and CI/SemVer/Release automation completed under `[Unreleased]`; ready for initial `margin-v0.1.0` or `margin-v1.0.0` release tagging).
 
 ---
 
@@ -28,15 +28,22 @@ No Margin release tags have been created yet (current stage: Phase 0.5 — Engin
 
 ### Added
 
-- Add Quick Capture from the Edge Dock or a configurable global shortcut, with a searchable local Inbox that can turn captures into reminders or events.
-- Connect the Edge Dock's Date, Tasks, Events, and Quick Add views to live calendar data, with an Edge Dock settings tab and global shortcuts.
-- Add public EventKit updates and edit mode for existing events and reminders.
+- Add Margin branding (`CFBundleDisplayName = Margin`), native `AppIcon.appiconset` / `AppIcon.icns`, Calendr & Token Monitor MIT credits in `AboutViewController` and `THIRD_PARTY_NOTICES.md`, and VoiceOver accessibility + `nextKeyView` keyboard order across Edge Dock and Quick Capture.
+- Add Quick Capture (`CapturePanel` / `CaptureView` / `CaptureStore` / `CaptureConverter`) from the Edge Dock or a configurable global shortcut (`.quickCapture`), with a searchable local Inbox that can convert captures into reminders or events.
+- Connect the Edge Dock's Date, Tasks, Events, and Quick Add views to live EventKit data, with an Edge Dock settings tab and global shortcuts.
+- Add public EventKit `updateEvent` / `updateReminder` / undated reminder APIs and edit mode for existing events and reminders.
 - Add the Phase 3 Edge Dock dashboard ViewModel, task grouping, countdowns, preferences, and shortcut names.
-- Add Phase 2 Edge Dock spring motion, Reduce Motion support, drag placement per display, and Always and Always Except Full-Screen modes.
-- Wire the Phase 1 Edge Dock prototype into Calendr with five mock modules, edge wake, click-through hit testing, panel fades, and non-activating text input.
+- Add Phase 2 Edge Dock spring motion (`EdgeDockSpring`), Reduce Motion support, drag placement per display, and Always and Always Except Full-Screen modes.
+- Wire the Phase 1 Edge Dock prototype into Calendr with mock modules, edge wake, click-through hit testing, panel fades, and non-activating text input.
+
+### Changed
+
+- Gate disabled Edge Dock queries, coalesce EventKit change bursts (`150ms`), eliminate idle/hidden timers, cache shape masks, and check authorization before querying.
 
 ### Engineering
 
+- `ci(release): add Margin CI lint, SemVer calculator, and release packaging` — Add `.github/workflows/margin-ci.yml`, `.github/workflows/margin-release.yml`, `utils/ci-lint.sh`, `utils/semver-next.sh`, `utils/generate-changelog.sh`, `utils/package-release.sh`, and `utils/test-release-automation.sh`.
+- `test(repo): pin Xcode Test Plan to en_US locale` — Configure deterministic `en_US` language/region in `CalendrTests/UnitTests.xctestplan`.
 - `docs(repo): define Margin engineering rules and workflow in AGENTS.md` — Establish Margin architecture constraints, AppKit/RxSwift/EventKit boundaries, phase gates, Conventional Commits, Atomic Commits, and SemVer rules.
 - `chore(repo): add git hooks for conventional commits and pre-commit checks` — Add `.githooks/commit-msg`, `.githooks/pre-commit`, and `utils/install-git-hooks.sh` using native Git hooks and shell scripts.
 - `chore(repo): initialize Margin from Calendr 1.26.4 baseline` — Establish clean Margin repository root from Calendr 1.26.4 source snapshot without upstream commit history.
