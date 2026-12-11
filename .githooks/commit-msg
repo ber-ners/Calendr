@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+MSG_FILE="${1:-}"
+if [[ -z "$MSG_FILE" || ! -f "$MSG_FILE" ]]; then
+    echo "error: commit-msg hook requires a commit message file path." >&2
+    exit 1
+fi
+
+# Strip git commit -v diff scissors and comment lines (#...)
+CLEANED_MSG=$(awk '
+    /^# ------------------------ >8 ------------------------$/ { exit }
+    /^#/ { next }
+    { lines[++n] = $0 }
+    END {
+        while (n > 0 && lines[n] ~ /^[[:space:]]*$/) { n-- }
+        for (i = 1; i <= n; i++) { print lines[i] }
+    }
+' "$MSG_FILE")
+
+if [[ -z "${CLEANED_MSG//[[:space:]]/}" ]]; then
+    echo "error: Commit message cannot be empty." >&2
+    exit 1
+fi
+
+SUBJECT=$(printf '%s\n' "$CLEANED_MSG" | sed -n '1p')
+
+# Allow Git-generated merge, revert, and fixup/squash/amend messages
+GIT_DIR_PATH=$(git rev-parse --git-dir 2>/dev/null || echo ".git")
+if [[ -f "$GIT_DIR_PATH/MERGE_HEAD" ]] && [[ "$SUBJECT" =~ ^Merge[[:space:]] ]]; then
+    exit 0
+fi
+
+if [[ "$SUBJECT" =~ ^Merge[[:space:]](branch|tag|remote-tracking[[:space:]]branch|pull[[:space:]]request|commit)[[:space:]] ]] || [[ "$SUBJECT" =~ ^Merge[[:space:]]\' ]]; then
+    exit 0
+fi
+
+if [[ "$SUBJECT" =~ ^Revert[[:space:]]\".+\"$ ]]; then
+    exit 0
+fi
+
+if [[ "$SUBJECT" =~ ^(fixup|squash|amend)![[:space:]].+ ]]; then
+    exit 0
+fi
+
+# Validate Conventional Commits 1.0.0 header: type(scope)!: description
+CC_REGEX='^(feat|fix|refactor|perf|test|docs|style|build|ci|chore|revert)(\([a-z0-9][a-z0-9._-]*\))?(!)?: (.+)$'
+if ! [[ "$SUBJECT" =~ $CC_REGEX ]]; then
+    cat >&2 <<'EOF'
+error: Commit subject must follow Conventional Commits 1.0.0:
+  type(scope): description
+  type(scope)!: description  (for breaking changes)
+
+Allowed types:
+  feat, fix, refactor, perf, test, docs, style, build, ci, chore, revert
+
+Example scopes:
+  edge-dock, window, geometry, animation, interaction,
+  calendar, reminders, eventkit, inbox, settings, storage, repo, release
+
+Example:
+  feat(edge-dock): add concave shoulder CGPath geometry
+EOF
+    exit 1
+fi
+
+DESCRIPTION="${BASH_REMATCH[4]}"
+TRIMMED_DESC=$(printf '%s' "$DESCRIPTION" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')
+if [[ -z "$TRIMMED_DESC" ]]; then
+    echo "error: Commit description cannot be empty." >&2
+    exit 1
+fi
+
+LOWER_DESC=$(printf '%s' "$TRIMMED_DESC" | tr '[:upper:]' '[:lower:]')
+case "$LOWER_DESC" in
+    update|updates|updated|"fix bug"|"fix bugs"|"bug fix"|bugfix|"change code"|changes|"changed code"|optimization|optimize|optimized|wip|misc|temp)
+        echo "error: Commit description '$TRIMMED_DESC' is too vague. Describe the concrete change in English." >&2
+        exit 1
+        ;;
+esac
+
+# Validate multi-line separation and BREAKING CHANGE footers
+LINE_COUNT=$(printf '%s\n' "$CLEANED_MSG" | wc -l | tr -d ' ')
+if [[ "$LINE_COUNT" -gt 1 ]]; then
+    SECOND_LINE=$(printf '%s\n' "$CLEANED_MSG" | sed -n '2p')
+    if [[ -n "${SECOND_LINE//[[:space:]]/}" ]]; then
+        echo "error: Separate commit subject from body/footer with a blank line." >&2
+        exit 1
+    fi
+
+    # Check BREAKING CHANGE / BREAKING-CHANGE footer formatting
+    while IFS= read -r line; do
+        LOWER_LINE=$(printf '%s' "$line" | tr '[:upper:]' '[:lower:]')
+        if [[ "$LOWER_LINE" =~ ^breaking([[:space:]]|-)change: ]]; then
+            if ! [[ "$line" =~ ^BREAKING( |-)CHANGE:[[:space:]]*[^[:space:]].* ]]; then
+                echo "error: Breaking change footer must use uppercase 'BREAKING CHANGE: <description>' (or 'BREAKING-CHANGE: <description>') with a non-empty description." >&2
+                exit 1
+            fi
+        fi
+    done < <(printf '%s\n' "$CLEANED_MSG" | sed -n '3,$p')
+fi
+
+exit 0
