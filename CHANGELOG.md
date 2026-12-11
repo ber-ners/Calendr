@@ -28,6 +28,7 @@ No Margin release tags have been created yet (current stage: Phase 0.5 — Engin
 
 ### Added
 
+- Add Phase 2 Edge Dock spring motion, Reduce Motion support, drag placement per display, and Always and Always Except Full-Screen modes.
 - Wire the Phase 1 Edge Dock prototype into Calendr with five mock modules, edge wake, click-through hit testing, panel fades, and non-activating text input.
 
 ### Engineering

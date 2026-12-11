@@ -56,7 +56,9 @@ public struct EdgeDockState {
     /// `now` is in seconds from a caller-supplied monotonic clock.
     public mutating func tick(input: Input, now: TimeInterval) -> [Effect] {
         if input.dragging {
+            snapshot.dwellSince = nil
             snapshot.leaveSince = nil
+            clearCandidate()
             return []
         }
 
@@ -80,14 +82,14 @@ public struct EdgeDockState {
             return hoverCell(index, now: now)
         }
 
-        if !insideDock {
-            clearCandidate()
+        clearCandidate()
+        if !insideDock, !input.inTrigger {
             // Pinned and always-visible rails still dismiss their bubbles after the pointer leaves.
             if holdsRail, snapshot.cell != nil {
                 let since = snapshot.leaveSince ?? now
                 snapshot.leaveSince = since
                 if hasElapsed(timing.hideDelayMs, since: since, now: now) {
-                    snapshot.cell = nil
+                    focusCell(nil)
                     return [.bubble(nil)]
                 }
             }
@@ -108,7 +110,7 @@ public struct EdgeDockState {
         let closeBubble: [Effect] = snapshot.cell == nil ? [] : [.bubble(nil)]
         snapshot.pinned = false
         if snapshot.always {
-            snapshot.cell = nil
+            focusCell(nil)
             return closeBubble
         }
         snapshot.revealed = false

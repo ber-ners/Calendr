@@ -1,14 +1,14 @@
 import AppKit
 
-/// Samples AppKit's global pointer and keeps transparent portions of the dock click-through.
+/// Samples local and global pointer events and keeps transparent portions of the dock click-through.
 final class PointerTracker {
     typealias Sample = (globalPoint: CGPoint, localTopLeftPoint: CGPoint, isPrimaryMouseDown: Bool)
 
     struct Layout {
         let rail: EdgeDockRailBounds
-        let railPath: CGPath
+        var railPath: CGPath
         let peek: CGRect
-        let peekPath: CGPath
+        var peekPath: CGPath
         let wake: CGRect
         let approach: CGRect
         let trigger: CGRect
@@ -19,23 +19,31 @@ final class PointerTracker {
         let frame: CGRect
         let path: CGPath
         let corridor: CGRect
+        let tailY: CGFloat
+    }
+
+    private struct RailPress {
+        let point: CGPoint
+        var dragged = false
     }
 
     var screenFrame: ((CGPoint, Bool) -> CGRect?)?
     var onSample: ((Sample) -> Void)?
     var onPeekClick: (() -> Void)?
+    var onRailClick: ((CGPoint) -> Void)?
+    var onRailDrag: ((_ start: CGPoint, _ point: CGPoint, _ ended: Bool) -> Void)?
 
     private let peekPanel: PeekPanel
     private let railPanel: RailPanel
     private let bubblePanel: BubblePanel
     private let eventMask: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDown, .leftMouseUp, .leftMouseDragged]
-    private let idleInterval: TimeInterval = 0.09
-    private let nearInterval: TimeInterval = 0.04
 
     private var isRunning = false
     private var globalMonitor: Any?
     private var localMonitor: Any?
-    private var pollTimer: Timer?
+    private var intentTimer: Timer?
+    private var intentDeadline: TimeInterval?
+    private var railPress: RailPress?
 
     init(peekPanel: PeekPanel, railPanel: RailPanel, bubblePanel: BubblePanel) {
         self.peekPanel = peekPanel
@@ -46,27 +54,19 @@ final class PointerTracker {
     func start() {
         guard !isRunning else { return }
         isRunning = true
-        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: eventMask) { [weak self] _ in
-            self?.sample()
+        globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: eventMask) { [weak self] event in
+            _ = self?.handle(event, local: false)
         }
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: eventMask) { [weak self] event in
-            guard let self else { return event }
-            self.sample()
-            if event.type == .leftMouseDown, event.window === self.peekPanel, !self.peekPanel.ignoresMouseEvents {
-                self.onPeekClick?()
-                return nil
-            }
-            return event
+            self?.handle(event, local: true) == true ? nil : event
         }
-        schedulePolling(interval: idleInterval)
-        sample()
     }
 
     func stop() {
         guard isRunning else { return }
         isRunning = false
-        pollTimer?.invalidate()
-        pollTimer = nil
+        scheduleSample(at: nil)
+        cancelRailPress()
         if let globalMonitor { NSEvent.removeMonitor(globalMonitor) }
         if let localMonitor { NSEvent.removeMonitor(localMonitor) }
         globalMonitor = nil
@@ -74,6 +74,10 @@ final class PointerTracker {
         peekPanel.setMousePassthrough(true)
         railPanel.setMousePassthrough(true)
         bubblePanel.setMousePassthrough(true)
+    }
+
+    func cancelRailPress() {
+        railPress = nil
     }
 
     func sample() {
@@ -84,27 +88,32 @@ final class PointerTracker {
         onSample?((point, ScreenPlacement.convertToTopLeft(point, relativeTo: frame), isPrimaryMouseDown))
     }
 
+    func scheduleSample(at deadline: TimeInterval?) {
+        guard deadline != intentDeadline else { return }
+        intentTimer?.invalidate()
+        intentTimer = nil
+        intentDeadline = nil
+        guard isRunning, let deadline else { return }
+
+        let delay = max(0, deadline - ProcessInfo.processInfo.systemUptime)
+        let timer = Timer(timeInterval: delay, repeats: false) { [weak self] _ in
+            self?.intentTimer = nil
+            self?.intentDeadline = nil
+            self?.sample()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        intentTimer = timer
+        intentDeadline = deadline
+    }
+
     func evaluate(
         _ sample: Sample, layout: Layout, bubble: Bubble?, revealed: Bool, metrics: EdgeDockMetrics
     ) -> EdgeDockState.Input {
         let point = sample.localTopLeftPoint
-        let peekPoint = pointInWindow(point, frame: layout.peek)
-        let inPeek = peekPanel.handleRectInWindow.contains(peekPoint) && layout.peekPath.contains(peekPoint)
-        let inTrigger = (revealed ? layout.overshoot : layout.trigger).contains(point)
-        let inRail = revealed && layout.rail.frame.contains(point)
-            && layout.railPath.contains(pointInWindow(point, frame: layout.rail.frame))
-        let hitsBubble = bubble.map {
-            $0.frame.contains(point) && $0.path.contains(pointInWindow(point, frame: $0.frame))
-        } ?? false
-
-        updatePassthrough(of: peekPanel, to: revealed || !inPeek || !peekPanel.isVisible)
-        updatePassthrough(of: railPanel, to: !inRail || !railPanel.isVisible)
-        updatePassthrough(of: bubblePanel, to: !hitsBubble || !bubblePanel.isVisible)
-        schedulePolling(interval: revealed || inTrigger || layout.approach.contains(point) ? nearInterval : idleInterval)
-
+        let (inPeek, inRail) = updateHitTesting(at: point, layout: layout, bubble: bubble, revealed: revealed)
         return EdgeDockState.Input(
             dragging: sample.isPrimaryMouseDown,
-            inTrigger: inTrigger,
+            inTrigger: (revealed ? layout.overshoot : layout.trigger).contains(point),
             inPeek: inPeek,
             inWake: layout.wake.contains(point),
             inRail: inRail,
@@ -116,15 +125,55 @@ final class PointerTracker {
         )
     }
 
-    private func schedulePolling(interval: TimeInterval) {
-        guard isRunning, pollTimer?.timeInterval != interval else { return }
-        pollTimer?.invalidate()
-        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
-            self?.sample()
+    @discardableResult
+    func updateHitTesting(at point: CGPoint, layout: Layout, bubble: Bubble?, revealed: Bool) -> (inPeek: Bool, inRail: Bool) {
+        let peekPoint = pointInWindow(point, frame: layout.peek)
+        let inPeek = !revealed && peekPanel.handleRectInWindow.contains(peekPoint) && layout.peekPath.contains(peekPoint)
+        let inRail = revealed && layout.railPath.contains(pointInWindow(point, frame: layout.rail.frame))
+        let hitsBubble = bubble.map { $0.path.contains(pointInWindow(point, frame: $0.frame)) } ?? false
+
+        updatePassthrough(of: peekPanel, to: !inPeek || !peekPanel.isVisible)
+        updatePassthrough(of: railPanel, to: railPress == nil && (!inRail || !railPanel.isVisible))
+        updatePassthrough(of: bubblePanel, to: !hitsBubble || !bubblePanel.isVisible)
+        return (inPeek, inRail)
+    }
+
+    private func handle(_ event: NSEvent, local: Bool) -> Bool {
+        let point = NSEvent.mouseLocation
+        var handled = false
+        switch event.type {
+        case .leftMouseDown where local:
+            if event.window === peekPanel, !peekPanel.ignoresMouseEvents {
+                onPeekClick?()
+                handled = true
+            } else if event.window === railPanel, !railPanel.ignoresMouseEvents {
+                railPress = RailPress(point: point)
+                handled = true
+            }
+        case .leftMouseDragged:
+            if var press = railPress {
+                if press.dragged || hypot(point.x - press.point.x, point.y - press.point.y) >= 4 {
+                    press.dragged = true
+                    railPress = press
+                    onRailDrag?(press.point, point, false)
+                }
+                handled = true
+            }
+        case .leftMouseUp, .mouseMoved:
+            if let press = railPress, event.type == .leftMouseUp || NSEvent.pressedMouseButtons & 1 == 0 {
+                railPress = nil
+                if press.dragged {
+                    onRailDrag?(press.point, point, true)
+                } else if event.type == .leftMouseUp {
+                    onRailClick?(point)
+                }
+                handled = event.type == .leftMouseUp
+            }
+        default:
+            break
         }
-        timer.tolerance = interval / 10
-        RunLoop.main.add(timer, forMode: .common)
-        pollTimer = timer
+        sample()
+        return handled
     }
 }
 
